@@ -1,0 +1,10 @@
+body { width: 300px; margin: 0; padding: 14px; font: 13px/1.4 Roboto, Arial, sans-serif; color: #202124; }
+h1 { font-size: 16px; margin: 0 0 10px; }
+label { display: block; margin: 8px 0 4px; }
+input[type=url], input[type=email], input[type=password] { width: 100%; box-sizing: border-box; padding: 6px 8px; margin: 3px 0 6px; border: 1px solid #dadce0; border-radius: 6px; }
+button { padding: 6px 10px; border: 1px solid #1a73e8; background: #1a73e8; color: #fff; border-radius: 6px; cursor: pointer; }
+button#ping, button#logout { background: #fff; color: #1a73e8; }
+.row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+hr { border: 0; border-top: 1px solid #e0e0e0; margin: 12px 0; }
+.hint { color: #5f6368; font-size: 12px; margin: 6px 0; }
+#pingStatus.ok { color: #137333; } #pingStatus.bad { color: #d93025; }

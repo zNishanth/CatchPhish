@@ -1,0 +1,51 @@
+column,group,dtype,min,max,meaning
+id,identifier,int64,1.0,10000.0,Row identifier (dropped prior to modeling).
+NumDots,url_26,int64,1.0,21.0,Count of '.' characters in the URL.
+SubdomainLevel,url_26,int64,0.0,14.0,Number of subdomain labels after omitting leading 'www.' and removing registrable domain.
+PathLevel,url_26,int64,0.0,18.0,Number of non-empty '/' path segments in the URL.
+UrlLength,url_26,int64,12.0,253.0,Total character length of the URL string (docx threshold >= 54).
+NumDash,url_26,int64,0.0,55.0,Total '-' characters in the URL.
+NumDashInHostname,url_26,int64,0.0,9.0,Total '-' characters inside the hostname (prefix/suffix '-' trick).
+AtSymbol,url_26,int64,0.0,1.0,1 if '@' appears in the URL (browser ignores text before '@').
+TildeSymbol,url_26,int64,0.0,1.0,1 if '~' appears in the URL.
+NumUnderscore,url_26,int64,0.0,18.0,Total '_' characters in the URL.
+NumPercent,url_26,int64,0.0,19.0,Total '%' percent-encoded characters in the URL.
+NumQueryComponents,url_26,int64,0.0,23.0,Count of query parameters separated by '&'.
+NumAmpersand,url_26,int64,0.0,22.0,Total '&' characters in the URL.
+NumHash,url_26,int64,0.0,1.0,1 if '#' fragment delimiter appears in the URL.
+NumNumericChars,url_26,int64,0.0,111.0,Count of digits 0-9 in the URL.
+NoHttps,url_26,int64,0.0,1.0,"0 if HTTPS scheme is used, 1 otherwise."
+RandomString,url_26,int64,0.0,1.0,1 if hostname/path/query contains a high-entropy or random-looking token.
+IpAddress,url_26,int64,0.0,1.0,1 if hostname is an IPv4/IPv6/hex IP address instead of a domain name.
+DomainInSubdomains,url_26,int64,0.0,1.0,1 if a TLD token (com/net/org/etc.) appears inside subdomain labels.
+DomainInPaths,url_26,int64,0.0,1.0,1 if a domain-like or web-file pattern appears inside the URL path or query.
+HttpsInHostname,url_26,int64,0.0,0.0,1 if 'https' substring appears in the hostname (e.g. http://https-www-paypal...).
+HostnameLength,url_26,int64,4.0,137.0,Character length of the hostname.
+PathLength,url_26,int64,0.0,161.0,Character length of the URL path.
+QueryLength,url_26,int64,0.0,188.0,Character length of the URL query string.
+DoubleSlashInPath,url_26,int64,0.0,1.0,1 if '//' redirect appears inside the URL path.
+NumSensitiveWords,url_26,int64,0.0,3.0,"Count of security/banking lure keywords (login, verify, kyc, etc.) in URL."
+EmbeddedBrandName,url_26,int64,0.0,1.0,1 if a protected brand name appears in subdomains/path of a non-official domain.
+PctExtHyperlinks,page_22,float64,0.0,1.0,Fraction of <a> anchor links pointing to external domains.
+PctExtResourceUrls,page_22,float64,0.0,1.0,Fraction of embedded media/script/link resources loaded from external domains.
+ExtFavicon,page_22,int64,0.0,1.0,1 if the page favicon is loaded from an external domain.
+InsecureForms,page_22,int64,0.0,1.0,1 if an HTML <form> submits over plain HTTP.
+RelativeFormAction,page_22,int64,0.0,1.0,1 if a <form> uses a relative action URL.
+ExtFormAction,page_22,int64,0.0,1.0,1 if a <form> action points to an external domain.
+AbnormalFormAction,page_22,int64,0.0,1.0,"1 if a <form> action is empty, '#', 'about:blank', or mailto:."
+PctNullSelfRedirectHyperlinks,page_22,float64,0.0,1.0,"Fraction of <a> links that are empty, '#', or javascript:void(0)."
+FrequentDomainNameMismatch,page_22,int64,0.0,1.0,1 if most anchor links point to a different domain than the page host.
+FakeLinkInStatusBar,page_22,int64,0.0,1.0,1 if HTML/JS uses onMouseOver to alter status-bar text.
+RightClickDisabled,page_22,int64,0.0,1.0,1 if JS disables contextmenu / event.button == 2.
+PopUpWindow,page_22,int64,0.0,1.0,1 if page invokes window.open pop-ups.
+SubmitInfoToEmail,page_22,int64,0.0,1.0,1 if page uses mailto: or mail() submission.
+IframeOrFrame,page_22,int64,0.0,1.0,1 if page embeds <iframe> or <frame>.
+MissingTitle,page_22,int64,0.0,1.0,1 if <title> tag is missing or empty.
+ImagesOnlyInForm,page_22,int64,0.0,1.0,1 if a form contains images with no visible text.
+SubdomainLevelRT,page_22,int64,-1.0,1.0,"Ternary rule-transformed SubdomainLevel (1=legit, 0=suspicious, -1=phishing)."
+UrlLengthRT,page_22,int64,-1.0,1.0,"Ternary rule-transformed UrlLength (<54: 1, 54..75: 0, >75: -1)."
+PctExtResourceUrlsRT,page_22,int64,-1.0,1.0,Ternary rule-transformed PctExtResourceUrls.
+AbnormalExtFormActionR,page_22,int64,-1.0,1.0,Ternary rule-transformed form action risk.
+ExtMetaScriptLinkRT,page_22,int64,-1.0,1.0,Ternary rule-transformed external <meta>/<script>/<link> ratio.
+PctExtNullSelfRedirectHyperlinksRT,page_22,int64,-1.0,1.0,Ternary rule-transformed null/self-redirect anchor ratio.
+CLASS_LABEL,target,int64,0.0,1.0,"Target label: 1 = phishing, 0 = legitimate."

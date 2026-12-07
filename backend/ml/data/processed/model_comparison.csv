@@ -1,0 +1,19 @@
+task,model,split,accuracy,f1,roc_auc,notes
+Website Model A (26 URL),logistic_regression,val (5-fold CV + 15% val),0.846,0.8489,0.9154,cv_f1=0.848+/-0.0116
+Website Model A (26 URL),random_forest,val (5-fold CV + 15% val),0.9007,0.9019,0.9633,cv_f1=0.9097+/-0.0052
+Website Model A (26 URL),hist_gradient_boosting,val (5-fold CV + 15% val),0.908,0.9086,0.9687,cv_f1=0.9096+/-0.0068
+Website Model A (26 URL),WINNER (hist_gradient_boosting),test (n=1500),0.922,0.9232,0.9719,Held-out test split
+Website Model B (48 Full),logistic_regression,val (5-fold CV + 15% val),0.9513,0.9517,0.9868,cv_f1=0.9414+/-0.0052
+Website Model B (48 Full),random_forest,val (5-fold CV + 15% val),0.9867,0.9867,0.9994,cv_f1=0.9809+/-0.0024
+Website Model B (48 Full),hist_gradient_boosting,val (5-fold CV + 15% val),0.9873,0.9874,0.9995,cv_f1=0.9854+/-0.0012
+Website Model B (48 Full),WINNER (hist_gradient_boosting),test (n=1500),0.986,0.986,0.9986,Held-out test split
+Smishing (Dataset_5971),TF-IDF + Calibrated Linear,test (n=875),0.9703,0.9125,0.9956,smishing_recall=0.9012
+Scam Call Hinglish,TF-IDF + LogisticRegression,test (n=1500),1.0,1.0,1.0,Synthetic/LLM-generated
+Scam Call English,TF-IDF + LogisticRegression,test (n=150),1.0,1.0,1.0,Synthetic/LLM-generated
+Cross-set Hinglish->English,TF-IDF + LogisticRegression,cross-set (n=1000),0.524,0.6877,0.9988,Cross-lingual transfer check
+Cross-set English->Hinglish,TF-IDF + LogisticRegression,cross-set (n=10000),0.8302,0.8283,0.8897,Cross-lingual transfer check
+Domain (with suffix),Lexical + Char TF-IDF SGD,group test (n=94008),0.9346,0.7583,,top20k_fpr=0.0619
+Domain (without suffix),Lexical + Char TF-IDF SGD,group test (n=94008),0.9196,0.7382,,Leakage guard check
+Email Rules Validation,Deterministic Rule Engine,full (n=200),0.655,0.5818,,"Small sample (n=200), wide CI"
+Quishing Decoded Payload,URL-26 + Word/Char TF-IDF LR,group test (n=2512),0.9506,0.9543,0.987,Kaggle qr-code-quishing-200k (20k stratified sample)
+Quishing QR Image Only,263 Visual Features HistGB,group test (n=2512),0.7751,0.7804,0.85,Visual/structural QR baseline

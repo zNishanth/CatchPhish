@@ -1,0 +1,37 @@
+/* All selectors are prefixed cp- so they cannot collide with Gmail's own styles. */
+.cp-banner, .cp-chip, .cp-modal { font-family: Roboto, Arial, sans-serif; box-sizing: border-box; }
+
+.cp-banner { margin: 0 0 14px; padding: 12px 14px; border-radius: 8px; border: 2px solid; font-size: 13px; line-height: 1.45; }
+.cp-banner-danger { background: #fdecea; border-color: #d93025; color: #5f1410; }
+.cp-banner-warn   { background: #fef7e0; border-color: #f9ab00; color: #5a3e00; }
+.cp-banner-title  { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.cp-reasons { margin: 4px 0 6px 18px; padding: 0; }
+.cp-sub { font-size: 12px; opacity: .85; margin-bottom: 6px; }
+.cp-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.cp-status { font-size: 12px; }
+
+.cp-btn { border: 1px solid #80868b; background: #fff; color: #202124; border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
+.cp-btn:hover:not(:disabled) { background: #f1f3f4; }
+.cp-btn:disabled { opacity: .55; cursor: default; }
+.cp-btn-primary { background: #1a73e8; border-color: #1a73e8; color: #fff; }
+.cp-btn-primary:hover:not(:disabled) { background: #1765cc; }
+
+.cp-chip { display: inline-block; margin: 0 0 10px; padding: 3px 9px; border-radius: 999px; font-size: 11px; }
+.cp-chip-ok  { background: #e6f4ea; color: #137333; }
+.cp-chip-off { background: #f1f3f4; color: #5f6368; }
+
+a.cp-link-danger { outline: 2px solid #d93025 !important; outline-offset: 1px; background: #fdecea !important; border-radius: 2px; }
+a.cp-link-warn   { outline: 2px solid #f9ab00 !important; outline-offset: 1px; border-radius: 2px; }
+.cp-badge { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.cp-badge-danger { color: #d93025; }
+.cp-badge-warn   { color: #b06000; }
+
+.cp-overlay { position: fixed; inset: 0; z-index: 2147483647; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; }
+.cp-modal { background: #fff; color: #202124; max-width: 480px; width: calc(100% - 32px); border-radius: 12px; padding: 20px 22px; box-shadow: 0 12px 40px rgba(0,0,0,.4); font-size: 14px; }
+.cp-modal h2 { margin: 0 0 10px; font-size: 18px; color: #d93025; }
+.cp-modal .cp-url { font-family: monospace; font-size: 12px; word-break: break-all; background: #f1f3f4; padding: 6px 8px; border-radius: 6px; }
+
+@media (prefers-color-scheme: dark) {
+  .cp-modal { background: #292a2d; color: #e8eaed; }
+  .cp-modal .cp-url { background: #3c4043; }
+}

@@ -1,0 +1,10 @@
+file,rows,columns,label_counts,meaning,limits
+Phishing_Legitimate_full.csv,10000,50,"{""1"": 5000, ""0"": 5000}",Pre-extracted website features (26 URL-derived + 22 page-derived),No raw URL or domain column; 98.9% NoHttps=1 creates HTTPS distribution shift.
+Dataset_5971.csv,5971,5,"{""ham"": 4844, ""smishing"": 638, ""spam"": 489}","SMS messages labeled ham, spam, and smishing",22 duplicate TEXT rows; smishing minority (638 rows); mixed case raw labels.
+India_Cyber_Scam_Hinglish_Dataset.csv,10000,8,"{""0"": 5000, ""1"": 5000}","Hinglish phone-call scam transcripts (digital arrest, KYC, Aadhaar, lottery)",Synthetic/curated script lines; not natural ASR transcripts.
+gen_conver_noIdentifier_1000.csv,1000,2,"{""1"": 524, ""0"": 476}",English Person A/B phone-scam dialogues,"LLM-generated; 1,000 rows; poor cross-lingual transfer with Hinglish."
+phishing and benign email dataset.jsonl,200,8,"{""phishing"": 100, ""benign"": 100}","Phishing and benign emails with intent, technique, target, spoofed_sender",Only 200 rows (including 2 BEC rows); used for rule validation + wide-CI secondary signal.
+dnsspoofing.csv,620696,2,"{""1"": 383072, ""0"": 236072, ""2"": 1552}","Domain strings across 3 inferred classes: 0=normal, 1=generated/DGA, 2=tunneling",NOT DNS spoofing packet/answer data despite filename; class 2 shares common suffixes.
+top-1m.csv,1000000,2,none (ranked popular domains),"Top 1M popular domains used for allowlist, brand list, and FPR sanity checks",Popularity rank != guaranteed safety; used with registrable-domain allowlist.
+Phishing Websites Features.docx,0,0,n/a,UCI paper defining phishing website features,"Reference documentation only, not training data."
+qr-code-quishing-200k.zip (Kaggle),200000,2,"{""benign"": 100000, ""malicious"": 100000}",Benign and malicious QR code PNG images decoded and trained on a 20k stratified sample,Added per explicit user request; evaluated with GroupShuffleSplit by registrable domain.

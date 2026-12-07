@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>catchPhish — warning</title>
+  <link rel="stylesheet" href="warning.css" />
+</head>
+<body>
+  <main class="card" id="card">
+    <div class="head">
+      <div class="shield">🛡️</div>
+      <div>
+        <h1 id="title">Check this link before you open it</h1>
+        <p class="sub" id="sub"></p>
+      </div>
+    </div>
+
+    <div class="score-row">
+      <div class="gauge" id="gauge"><span id="scoreNum">0</span><small>/100</small></div>
+      <div>
+        <div class="label">Risk score</div>
+        <div class="verdict" id="verdict"></div>
+        <div class="hint">Higher = more likely phishing / malicious</div>
+      </div>
+    </div>
+
+    <div class="apk" id="apkBox" hidden>
+      <strong>📦 Android app installer (.apk)</strong>
+      <span>Apps installed outside Google Play can steal OTPs, SMS and bank logins. Install only if you fully trust the source.</span>
+    </div>
+
+    <div class="label">You were about to open</div>
+    <div class="url" id="url"></div>
+
+    <div class="label" id="whyLabel">Why this was flagged</div>
+    <ul id="reasons"></ul>
+
+    <div class="actions">
+      <button id="back" class="btn primary">← Go back (recommended)</button>
+      <button id="report" class="btn">Report as phishing</button>
+      <button id="proceed" class="btn danger">Open anyway</button>
+    </div>
+    <div id="status" class="status"></div>
+  </main>
+  <script src="warning.js"></script>
+</body>
+</html>
