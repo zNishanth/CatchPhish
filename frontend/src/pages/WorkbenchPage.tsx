@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Arrow, Orb } from "../components/StippleCanvas";
 import { useBackend } from "../context/BackendContext";
 import { useLanguage } from "../context/LanguageContext";
+import { RiskGauge } from "../components/RiskGauge";
 import { AnalyzePayload, AnalyzeResponse, ThreatVector } from "../lib/offlineEngine";
 
 interface VectorMeta {
@@ -14,7 +15,7 @@ interface VectorMeta {
 }
 
 const VECTORS: VectorMeta[] = [
-  { id: "url", label: "URL / Web", mode: "url", badge: "ML (26/48) + Rules", hint: "Model A fast path (26 URL features) or Deep Model B (48 features)" },
+  { id: "url", label: "URL / Web", mode: "url", badge: "ML (26) + Rules", hint: "Model A fast path (26 URL features)" },
   { id: "smishing", label: "Smishing / Call", mode: "text", badge: "ML (5.9k) + Rules", hint: "SMS phishing classifier + synthetic call-scam signal" },
   { id: "pharming", label: "Pharming / DNS", mode: "domain", badge: "Partial ML + Rules", hint: "Generated/tunneling domain ML + homograph/punycode + deep DNS/TLS" },
   { id: "email", label: "Email", mode: "email", badge: "Rules + Tiny ML", hint: "Validated on 200 emails (rules primary, TF-IDF secondary)" },
@@ -160,7 +161,7 @@ export function WorkbenchPage({ dark }: { dark: boolean }) {
       setErr("Enter a URL, domain, message, QR image, or email sample to analyze.");
       return;
     }
-    runScan(vector, payload, deep);
+    runScan(vector, payload, false);
   };
 
   const applySample = (s: (typeof SAMPLES)[number]) => {
@@ -183,11 +184,25 @@ export function WorkbenchPage({ dark }: { dark: boolean }) {
       <section className="sol-hero">
         <div className="sol-wrap sol-hero-grid">
           <div>
-            <span className="sol-mono">AI + Deterministic Rules + Web3 Registry</span>
-            <h1 className="sol-h1" style={{ marginTop: 10 }}>
-              <span className="sol-muted">Catch phishing</span>
-              <span>Before the Click</span>
+            <h1 style={{ marginTop: 10, marginBottom: 0 }}>
+              <span className="cp-hero-wordmark">catchPhish</span>
+              <span className="cp-hero-poster">
+                Before the <span className="cp-hero-accent">Click</span>
+              </span>
             </h1>
+            <div className="sol-hero-cta" style={{ marginTop: 22 }}>
+              <a
+                href="#workbench"
+                className="sol-btn cp-hero-btn"
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById("workbench")?.scrollIntoView({ behavior: "smooth" });
+                }}
+              >
+                Open Workbench
+                <Arrow />
+              </a>
+            </div>
           </div>
           <Orb dark={dark} />
         </div>
@@ -336,12 +351,7 @@ export function WorkbenchPage({ dark }: { dark: boolean }) {
                 </div>
               )}
 
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginTop: 4 }}>
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, color: "var(--sol-soft)", cursor: "pointer" }}>
-                  <input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} disabled={!online} />
-                  <span>Deep Scan (Model B 48-feature SSRF page fetch / live DNS+TLS — requires backend)</span>
-                </label>
-
+              <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", marginTop: 4 }}>
                 <button type="submit" className="sol-btn" disabled={loading}>
                   {loading ? "Analyzing..." : "Analyze Threat"}
                   <Arrow />
@@ -442,37 +452,6 @@ export function WorkbenchPage({ dark }: { dark: boolean }) {
                 )}
               </div>
             )}
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works (template 3-column section) */}
-      <section className="sol-sec">
-        <div className="sol-wrap">
-          <span className="sol-mono">Architecture</span>
-          <h2 className="sol-h2" style={{ marginTop: 4, marginBottom: 18 }}>How CatchPhish Works</h2>
-          <div className="sol-grid-3">
-            <div className="sol-surface">
-              <div className="sol-mono">01 · Fast Path</div>
-              <h3 style={{ fontSize: 17, margin: "8px 0" }}>26 URL Features + Rules</h3>
-              <p style={{ fontSize: 13, color: "var(--sol-soft)", margin: 0 }}>
-                Identical feature extraction in Python, TypeScript, and the Gmail MV3 extension scores links in milliseconds with zero network I/O.
-              </p>
-            </div>
-            <div className="sol-surface">
-              <div className="sol-mono">02 · Deep &amp; Text ML</div>
-              <h3 style={{ fontSize: 17, margin: "8px 0" }}>48-Feature &amp; NLP Models</h3>
-              <p style={{ fontSize: 13, color: "var(--sol-soft)", margin: 0 }}>
-                SSRF-guarded page fetching powers Model B (48 features), alongside calibrated Smishing TF-IDF and group-split Domain DGA/tunneling models.
-              </p>
-            </div>
-            <div className="sol-surface">
-              <div className="sol-mono">03 · Honest Guardrails</div>
-              <h3 style={{ fontSize: 17, margin: "8px 0" }}>Allowlist &amp; Web3 Threshold</h3>
-              <p style={{ fontSize: 13, color: "var(--sol-soft)", margin: 0 }}>
-                Top-5k registrable-domain allowlisting protects against HTTPS distribution shift, while multi-reporter thresholds guard on-chain commits.
-              </p>
-            </div>
           </div>
         </div>
       </section>

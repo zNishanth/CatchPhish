@@ -460,3 +460,58 @@
   .sol-links, .sol-pill { display: none; }
   .sol-burger { display: inline-flex; }
 }
+
+
+/* Editorial Hero Wordmark + Poster + Button */
+.cp-hero-wordmark {
+  position: relative;
+  display: inline-block;
+  font-family: "Outfit", "Jost", system-ui, sans-serif;
+  font-size: clamp(1.4rem, 3.2vw, 2.2rem);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  overflow: hidden;
+}
+.cp-hero-wordmark::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -40%;
+  width: 40%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ff5a1f, transparent);
+  animation: cp-streak 4.5s ease-in-out infinite;
+}
+.cp-hero-poster {
+  font-family: "Outfit", "Jost", system-ui, sans-serif;
+  font-size: clamp(2.4rem, 6vw, 4.4rem);
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  display: block;
+  margin-top: 6px;
+}
+.cp-hero-accent { color: #ff5a1f; }
+.cp-hero-btn {
+  position: relative;
+  overflow: hidden;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  border-radius: 999px;
+  border: 1px solid #ff5a1f;
+  background: #ff5a1f;
+  color: #fff;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.cp-hero-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255, 90, 31, 0.35); }
+.cp-hero-btn:focus-visible { outline: 2px solid #ff5a1f; outline-offset: 3px; }
+@keyframes cp-streak {
+  0% { left: -40%; }
+  100% { left: 120%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cp-hero-wordmark::after { animation: none; display: none; }
+  .cp-hero-btn { transition: none; }
+}
