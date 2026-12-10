@@ -8,9 +8,11 @@ export type LocaleCode =
   | "kn"
   | "ml"
   | "ur"
-  | "ru";
+  | "ru"
+  | "ja"
+  | "ko";
 
-export type ScriptGroup = "latin" | "cyrillic" | "indic" | "arabic";
+export type ScriptGroup = "latin" | "cyrillic" | "indic" | "arabic" | "cjk";
 
 export interface LanguageMeta {
   code: LocaleCode;
@@ -31,6 +33,8 @@ export const SUPPORTED_LANGUAGES: LanguageMeta[] = [
   { code: "ml", bcp47: "ml-IN", autonym: "മലയാളം", dir: "ltr", scriptGroup: "indic" },
   { code: "ur", bcp47: "ur-PK", autonym: "اردو", dir: "rtl", scriptGroup: "arabic" },
   { code: "ru", bcp47: "ru-RU", autonym: "Русский", dir: "ltr", scriptGroup: "cyrillic" },
+  { code: "ja", bcp47: "ja-JP", autonym: "日本語", dir: "ltr", scriptGroup: "cjk" },
+  { code: "ko", bcp47: "ko-KR", autonym: "한국어", dir: "ltr", scriptGroup: "cjk" },
 ];
 
 export const LANGUAGE_MAP: Record<LocaleCode, LanguageMeta> = SUPPORTED_LANGUAGES.reduce(

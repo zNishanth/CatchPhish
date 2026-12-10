@@ -9,6 +9,8 @@ import kn from "../i18n/locales/kn.json";
 import ml from "../i18n/locales/ml.json";
 import ur from "../i18n/locales/ur.json";
 import ru from "../i18n/locales/ru.json";
+import ja from "../i18n/locales/ja.json";
+import ko from "../i18n/locales/ko.json";
 import { LANGUAGE_MAP, LocaleCode, ScriptGroup, SUPPORTED_LANGUAGES } from "../i18n/types";
 import {
   mapApiMessage,
@@ -31,6 +33,8 @@ const LOCALES: Record<LocaleCode, Dict> = {
   ml,
   ur,
   ru,
+  ja,
+  ko,
 };
 
 const STORAGE_KEY = "cp_lang";

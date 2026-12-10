@@ -5,7 +5,7 @@
  * 1. Compares every locale JSON in src/i18n/locales/*.json against en.json
  *    and fails if any keys are missing or extra.
  * 2. Checks every non-English locale for values identical to English.
- * 3. Checks non-Latin script locales (hi, mr, ta, bn, te, kn, ml, ur, ru)
+ * 3. Checks non-Latin script locales (hi, mr, ta, bn, te, kn, ml, ur, ru, ja, ko)
  *    for any leftover ASCII Latin alphabetic words [A-Za-z] outside {{var}} tokens.
  * 4. Optionally scans src/ TypeScript/JSX files for suspicious hardcoded English JSX text.
  */
@@ -19,7 +19,7 @@ const rootDir = path.resolve(__dirname, "..");
 const localesDir = path.join(rootDir, "src", "i18n", "locales");
 const srcDir = path.join(rootDir, "src");
 
-const NON_LATIN_LOCALES = new Set(["hi", "mr", "ta", "bn", "te", "kn", "ml", "ur", "ru"]);
+const NON_LATIN_LOCALES = new Set(["hi", "mr", "ta", "bn", "te", "kn", "ml", "ur", "ru", "ja", "ko"]);
 
 function flatten(obj, prefix = "") {
   const out = {};

@@ -15,7 +15,7 @@ npm run i18n:check
 
 ### Adding a new UI string
 1. Add the key under the appropriate namespace (`brand.*`, `nav.*`, `hero.*`, `workbench.*`, `feed.*`, `modelhub.*`, `gauge.*`, `settings.*`, `results.*`, `features.*`) in `src/i18n/locales/en.json`.
-2. Add natural, script-pure translations for that exact key in every locale JSON under `src/i18n/locales/` (`hi.json`, `mr.json`, `ta.json`, `bn.json`, `te.json`, `kn.json`, `ml.json`, `ur.json`, `ru.json`).
+2. Add natural, script-pure translations for that exact key in every locale JSON under `src/i18n/locales/` (`hi.json`, `mr.json`, `ta.json`, `bn.json`, `te.json`, `kn.json`, `ml.json`, `ur.json`, `ru.json`, `ja.json`, `ko.json`).
    - Do **not** leave raw English words, acronyms, or Latin-script feature identifiers inside non-Latin locales.
    - Keep `{{variable}}` interpolation tokens intact, and format all numbers/dates via `formatNumber`, `formatPercent`, or `formatTime` from `useLanguage()`.
 3. Reference the key at render time using `t("namespace.key")` (never translate once at module import time).
