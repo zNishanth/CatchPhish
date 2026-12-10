@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <title>CatchPhish — Options</title>
+  <link rel="stylesheet" href="interstitial.css" />
+</head>
+<body>
+  <main class="card">
+    <h1 data-i18n="options_title">CatchPhish Settings</h1>
+    <div style="margin-top:16px; display:flex; flex-direction:column; gap:14px;">
+      <label>
+        <span data-i18n="label_language">Language</span><br />
+        <select id="langSelect" style="margin-top:4px; padding:8px; width:100%;"></select>
+      </label>
+      <label>
+        <span data-i18n="label_backend_url">Backend API URL</span><br />
+        <input id="backendUrl" type="url" style="margin-top:4px; padding:8px; width:100%;" />
+      </label>
+      <label class="confirm-label">
+        <input type="checkbox" id="gateEnabled" />
+        <span data-i18n="label_gate_enabled">Enable automatic pre-navigation safety gate</span>
+      </label>
+      <label class="confirm-label">
+        <input type="checkbox" id="sendFullUrlDeep" />
+        <span data-i18n="label_send_full_url">Send full URL for deep scan</span>
+      </label>
+      <label class="confirm-label">
+        <input type="checkbox" id="scanFileUrls" />
+        <span data-i18n="label_scan_file_urls">Scan local file:// URLs</span>
+      </label>
+      <div>
+        <button id="saveBtn" class="btn btn-primary" type="button" data-i18n="btn_save">Save</button>
+        <span id="savedMsg" style="margin-inline-start:10px; color:#188038;"></span>
+      </div>
+    </div>
+  </main>
+  <script src="i18n.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

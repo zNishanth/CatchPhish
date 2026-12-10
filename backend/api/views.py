@@ -26,6 +26,7 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from ml.dynamic_model import get_model_manager
+from ml.reason_codes import map_raw_reasons, score_to_verdict
 from ml.scanner import check_sender, scan_many
 from ml.vector_analyzer import ALL_VECTORS, analyze_vector
 
@@ -148,21 +149,29 @@ class ScanView(APIView):
                     "reasons": res.get("reasons", [])[:2],
                 })
         payload = {"results": results, "sender": sender_result}
+        top_score = max((r.get("score", 0) for r in results), default=0)
+        top_reasons = results[0].get("reasons", []) if results else []
+        top_url = results[0].get("url", "") if results else page_url
         if page_url:
             page_key = "scan:" + json.dumps([page_url, "", page_url in known_bad])
             page_hit = cache.get(page_key)
             if page_hit is None:
                 scored_page = scan_many([{"url": page_url, "text": ""}], known_bad_urls=known_bad)
-                page_hit = scored_page[0] if scored_page else {"verdict": "safe", "score": 0}
+                page_hit = scored_page[0] if scored_page else {"verdict": "safe", "score": 0, "reasons": []}
                 cache.set(page_key, page_hit, SCAN_CACHE_SECONDS)
             report_count = ReportedURL.objects.filter(url=page_url).count()
             onchain = ReportedURL.objects.filter(url=page_url, chain_tx_hash__isnull=False).exclude(chain_tx_hash="").exists()
+            top_score = page_hit.get("score", top_score)
+            top_reasons = page_hit.get("reasons", top_reasons)
             payload.update({
                 "page_url": page_url,
-                "page_verdict": page_hit.get("verdict", "safe"),
+                "page_verdict": score_to_verdict(top_score),
                 "report_count": report_count,
                 "onchain": onchain,
             })
+        payload["risk_score"] = int(top_score)
+        payload["verdict"] = score_to_verdict(top_score)
+        payload["reasons"] = map_raw_reasons(top_reasons, url=top_url, score=top_score)
         return Response(payload)
 
 
@@ -186,6 +195,12 @@ class DetectView(generics.GenericAPIView):
 
         url = serializer.validated_data["url"]
         result = ml_predict(url)
+        raw_conf = float(result.get("confidence", 0.0) or 0.0)
+        risk_score = int(round(raw_conf * 100)) if result.get("verdict") == "Phishing" else int(round((1.0 - raw_conf) * 35))
+        risk_score = max(0, min(100, risk_score))
+        result["risk_score"] = risk_score
+        result["verdict_level"] = score_to_verdict(risk_score)
+        result["reasons"] = map_raw_reasons(result.get("reasons", []), url=url, score=risk_score)
 
         # Auto-flag very-high-confidence phishing (unconfirmed — needs community/owner confirmation).
         # BUGFIX: the original used get_or_create(url=url), which raises MultipleObjectsReturned
@@ -288,6 +303,54 @@ class ChainReportView(generics.GenericAPIView):
             updates["chain_tx_hash"] = tx_hash
         ReportedURL.objects.filter(url=url).update(**updates)
         return Response({"url_hash": url_hash, "tx_hash": tx_hash, "already_on_chain": already})
+
+
+class ChainCheckView(APIView):
+    """
+    GET /api/chain-check/?hash=<0x...> (or ?url=<url>)
+    Queries PhishRegistry via web3.py. Gracefully returns registered=False, chain_online=False
+    if the node is offline or not configured.
+    """
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    def get(self, request):
+        url_hash_hex = (request.query_params.get("hash") or "").strip()
+        raw_url = (request.query_params.get("url") or "").strip()
+        if not url_hash_hex and not raw_url:
+            return Response({"error": "Provide hash or url query parameter."}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            from web3 import Web3
+            rpc_url = settings.BLOCKCHAIN_RPC_URL
+            contract_address = settings.CONTRACT_ADDRESS
+            if not contract_address:
+                return Response({"registered": False, "chain_online": False})
+            w3 = Web3(Web3.HTTPProvider(rpc_url, request_kwargs={"timeout": 3}))
+            if not w3.is_connected():
+                return Response({"registered": False, "chain_online": False})
+            with open(settings.CONTRACT_ABI_PATH) as f:
+                abi = json.load(f)["abi"]
+            contract = w3.eth.contract(address=Web3.to_checksum_address(contract_address), abi=abi)
+            if not url_hash_hex and raw_url:
+                url_hash_hex = Web3.to_hex(Web3.keccak(text=raw_url))
+            url_hash_bytes = Web3.to_bytes(hexstr=url_hash_hex)
+            rep = 0
+            registered = False
+            if hasattr(contract.functions, "reputationScore"):
+                rep = int(contract.functions.reputationScore(url_hash_bytes).call())
+                registered = rep > 0
+            elif hasattr(contract.functions, "isPhishing"):
+                registered = bool(contract.functions.isPhishing(url_hash_bytes).call())
+            return Response({
+                "hash": url_hash_hex,
+                "registered": registered,
+                "reputation": rep,
+                "chain_online": True,
+            })
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("Chain check unavailable: %s", exc)
+            return Response({"registered": False, "chain_online": False})
 
 
 class StatsUserView(generics.ListAPIView):

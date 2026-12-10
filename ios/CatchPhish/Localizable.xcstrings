@@ -1,0 +1,16 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Check": {
+      "localizations": {
+        "en": { "stringUnit": { "state": "translated", "value": "Check" } },
+        "hi": { "stringUnit": { "state": "translated", "value": "जांचें" } },
+        "es": { "stringUnit": { "state": "translated", "value": "Comprobar" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Vérifier" } },
+        "ru": { "stringUnit": { "state": "translated", "value": "Проверить" } },
+        "ur": { "stringUnit": { "state": "translated", "value": "جانچیں" } }
+      }
+    }
+  },
+  "version": "1.0"
+}

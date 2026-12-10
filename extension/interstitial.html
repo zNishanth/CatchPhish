@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CatchPhish — Safety Gate</title>
+  <link rel="stylesheet" href="interstitial.css" />
+</head>
+<body>
+  <main class="card" role="main" aria-live="polite">
+    <header class="brand-row">
+      <span class="brand-name">CatchPhish</span>
+      <span id="onChainBadge" class="badge-offline hidden" style="background:#fce8e6;color:#d93025;border-color:#f28b82;" data-i18n="on_chain_badge">Verified on blockchain registry</span>
+      <span id="offlineBadge" class="badge-offline hidden" data-i18n="offline_limited">Limited check (offline)</span>
+    </header>
+
+    <section id="checkingView" class="checking-view">
+      <div class="spinner" aria-hidden="true"></div>
+      <h1 data-i18n="checking_title">Checking this website…</h1>
+      <p id="checkingUrl" class="target-url"></p>
+    </section>
+
+    <section id="resultView" class="result-view hidden">
+      <div class="gauge-row">
+        <div id="gauge" class="gauge" role="img" aria-label="Risk score">
+          <div class="gauge-inner">
+            <span id="scoreNum" class="score-num">0</span>
+            <span class="score-max">/100</span>
+          </div>
+        </div>
+        <div class="verdict-col">
+          <span id="verdictBadge" class="verdict-badge"></span>
+          <h1 id="resultTitle"></h1>
+        </div>
+      </div>
+
+      <div class="url-box">
+        <span class="url-label" data-i18n="target_url_label">Target URL</span>
+        <code id="targetUrl" class="target-url"></code>
+      </div>
+
+      <section id="factorsSection" class="factors-section">
+        <h2 data-i18n="fishy_factors_title">Detected risk factors</h2>
+        <ul id="factorsList" class="factors-list"></ul>
+      </section>
+
+      <div id="suspiciousControls" class="suspicious-controls hidden">
+        <label class="confirm-label">
+          <input type="checkbox" id="confirmCheck" />
+          <span data-i18n="proceed_confirm_label">I understand the risks and want to continue</span>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="backBtn" class="btn btn-primary" type="button" data-i18n="btn_go_back">Go back to safety</button>
+        <button id="proceedBtn" class="btn btn-secondary hidden" type="button" disabled data-i18n="btn_proceed_anyway">Proceed anyway</button>
+        <button id="reportPhishBtn" class="btn btn-outline hidden" type="button" data-i18n="btn_report_phishing">Report phishing</button>
+        <button id="reportFpBtn" class="btn btn-outline hidden" type="button" data-i18n="btn_report_fp">Report as false positive</button>
+      </div>
+      <p id="statusMsg" class="status-msg" role="status"></p>
+    </section>
+  </main>
+
+  <script src="i18n.js"></script>
+  <script src="interstitial.js"></script>
+</body>
+</html>

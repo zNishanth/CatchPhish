@@ -2,6 +2,7 @@ import * as React from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Horizon, Mark } from "./StippleCanvas";
 import { useBackend } from "../context/BackendContext";
+import { LANG_OPTIONS, useLanguage } from "../context/LanguageContext";
 
 interface LayoutProps {
   dark: boolean;
@@ -10,14 +11,15 @@ interface LayoutProps {
 }
 
 const NAV_ITEMS = [
-  { to: "/", label: "Workbench" },
-  { to: "/feed", label: "Live Feed" },
-  { to: "/models", label: "Model Hub" },
-  { to: "/settings", label: "Settings" },
+  { to: "/", key: "nav_workbench" },
+  { to: "/feed", key: "nav_live_feed" },
+  { to: "/models", key: "nav_model_hub" },
+  { to: "/settings", key: "nav_settings" },
 ];
 
 export function Layout({ dark, onToggleTheme, children }: LayoutProps) {
   const { online, backendUrl } = useBackend();
+  const { lang, setLang, t } = useLanguage();
   const loc = useLocation();
   const [stuck, setStuck] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(false);
@@ -51,7 +53,7 @@ export function Layout({ dark, onToggleTheme, children }: LayoutProps) {
                 return (
                   <li key={item.to}>
                     <Link to={item.to} data-active={active ? "true" : undefined}>
-                      {item.label}
+                      {t(item.key)}
                     </Link>
                   </li>
                 );
@@ -60,9 +62,28 @@ export function Layout({ dark, onToggleTheme, children }: LayoutProps) {
           </nav>
 
           <div className="sol-navr">
+            <select
+              aria-label="Language"
+              value={lang}
+              onChange={(e) => setLang(e.target.value)}
+              style={{
+                background: "#14171c",
+                color: "#f1f3f5",
+                border: "1px solid #333",
+                borderRadius: 6,
+                padding: "4px 8px",
+                fontSize: 12,
+              }}
+            >
+              {LANG_OPTIONS.map((o) => (
+                <option key={o.code} value={o.code} style={{ background: "#14171c", color: "#f1f3f5" }}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
             <Link to="/settings" className="sol-status-chip" title={`Backend: ${backendUrl}`}>
               <span className={`sol-status-dot ${online ? "online" : "offline"}`} />
-              <span>{online ? "Backend Online" : "Offline · Model A"}</span>
+              <span>{online ? t("backend_online") : t("backend_offline")}</span>
             </Link>
             <button
               type="button"
@@ -109,7 +130,7 @@ export function Layout({ dark, onToggleTheme, children }: LayoutProps) {
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {NAV_ITEMS.map((item) => (
               <Link key={item.to} to={item.to} className="sol-btn sol-btn-ghost" style={{ justifyContent: "space-between" }}>
-                <span>{item.label}</span>
+                <span>{t(item.key)}</span>
                 <span>→</span>
               </Link>
             ))}
@@ -131,7 +152,7 @@ export function Layout({ dark, onToggleTheme, children }: LayoutProps) {
               <div style={{ display: "flex", gap: 16, fontSize: 12.5 }}>
                 {NAV_ITEMS.map((i) => (
                   <Link key={i.to} to={i.to} style={{ color: "var(--sol-soft)", textDecoration: "none" }}>
-                    {i.label}
+                    {t(i.key)}
                   </Link>
                 ))}
               </div>

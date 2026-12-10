@@ -1,8 +1,10 @@
 import * as React from "react";
 import { useBackend } from "../context/BackendContext";
+import { useLanguage } from "../context/LanguageContext";
 
 export function SettingsPage() {
   const { backendUrl, setBackendUrl, online, lastCheckedAt, probeNow, token, userEmail, login, signup, logout } = useBackend();
+  const { t } = useLanguage();
   const [urlDraft, setUrlDraft] = React.useState(backendUrl);
   const [mode, setMode] = React.useState<"login" | "signup">("login");
   const [email, setEmail] = React.useState("");
@@ -43,25 +45,54 @@ export function SettingsPage() {
       <div className="sol-wrap" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div>
           <span className="sol-mono">Configuration</span>
-          <h1 className="sol-h2" style={{ marginTop: 4 }}>Settings &amp; Account</h1>
+          <h1 className="sol-h2" style={{ marginTop: 4 }}>{t("nav_settings")}</h1>
         </div>
 
         <div className="sol-grid-2">
           <div className="sol-surface">
-            <div className="sol-mono" style={{ marginBottom: 8 }}>Django Backend Connection</div>
+            <div className="sol-mono" style={{ marginBottom: 8 }}>Report Phishing Website or Email</div>
             <p style={{ fontSize: 13, color: "var(--sol-soft)", marginTop: 0 }}>
-              Auto-probes <code>/api/health/</code> every 3 s while offline and every 15 s while connected.
+              Submit a suspicious URL or email. It will be tested by our detector and added to the dataset if confirmed.
             </p>
-            <form onSubmit={handleSaveBackend} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-              <input className="sol-input" value={urlDraft} onChange={(e) => setUrlDraft(e.target.value)} placeholder="http://127.0.0.1:8000" />
-              <button type="submit" className="sol-btn">Save &amp; Probe</button>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const val = urlDraft.trim();
+                if (!val) return;
+                setBusy(true);
+                setMsg("Testing submission...");
+                try {
+                  const res = await fetch(`${backendUrl.replace(/\/+$/, "")}/api/scan/`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ page_url: val, context: "report_check" }),
+                  });
+                  const data = await res.json();
+                  const score = Number(data.risk_score ?? 0);
+                  if (score >= 40) {
+                    const headers: Record<string, string> = { "Content-Type": "application/json" };
+                    if (token) headers.Authorization = `Bearer ${token}`;
+                    const rep = await fetch(`${backendUrl.replace(/\/+$/, "")}/api/report/`, {
+                      method: "POST",
+                      headers,
+                      body: JSON.stringify({ url: val }),
+                    });
+                    setMsg(rep.ok ? `Confirmed fishy (${score}/100) and added to dataset.` : `Fishy (${score}/100). Sign in to submit report.`);
+                  } else {
+                    setMsg(`Tested (${score}/100 — Safe). Not added to phishing dataset.`);
+                  }
+                } catch {
+                  setMsg("Could not reach backend to verify.");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+              style={{ display: "flex", gap: 8, marginBottom: 12 }}
+            >
+              <input className="sol-input" value={urlDraft} onChange={(e) => setUrlDraft(e.target.value)} placeholder="https://suspicious-site.com or email text" />
+              <button type="submit" className="sol-btn" disabled={busy}>Test &amp; Report</button>
             </form>
-            <div style={{ display: "flex", gap: 10, alignItems: "center", fontSize: 12.5 }}>
-              <span className={`sol-verdict-pill ${online ? "sol-verdict-safe" : "sol-verdict-suspicious"}`}>
-                {online ? "Connected" : "Offline (Model A Fallback)"}
-              </span>
-              {lastCheckedAt && <span style={{ color: "var(--sol-muted)" }}>Last probe: {lastCheckedAt}</span>}
-            </div>
+            {msg && <p style={{ margin: 0, fontSize: 12.5, color: "var(--sol-soft)" }}>{msg}</p>}
           </div>
 
           <div className="sol-surface">

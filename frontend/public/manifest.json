@@ -1,0 +1,11 @@
+{
+  "name": "CatchPhish",
+  "short_name": "CatchPhish",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#1a73e8",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

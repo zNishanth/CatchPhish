@@ -2,6 +2,7 @@ import * as React from "react";
 import { HashRouter, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
 import { BackendProvider } from "./context/BackendContext";
+import { LanguageProvider } from "./context/LanguageContext";
 import { LiveFeedPage } from "./pages/LiveFeedPage";
 import { ModelHubPage } from "./pages/ModelHubPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -23,7 +24,8 @@ export default function App() {
   };
 
   return (
-    <BackendProvider>
+    <LanguageProvider>
+      <BackendProvider>
       <HashRouter>
         <Layout dark={dark} onToggleTheme={toggleTheme}>
           <Routes>
@@ -35,6 +37,7 @@ export default function App() {
           </Routes>
         </Layout>
       </HashRouter>
-    </BackendProvider>
+      </BackendProvider>
+    </LanguageProvider>
   );
 }

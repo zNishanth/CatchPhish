@@ -14,5 +14,6 @@ urlpatterns = [
     path("blocklist/", views.BlocklistView.as_view(), name="blocklist"),
     path("report/", views.ReportView.as_view(), name="report"),
     path("chain-report/", views.ChainReportView.as_view(), name="chain-report"),
+    path("chain-check/", views.ChainCheckView.as_view(), name="chain-check"),
     path("stats/", views.StatsUserView.as_view(), name="stats"),
 ]

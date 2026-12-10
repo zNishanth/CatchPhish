@@ -2,6 +2,7 @@ import * as React from "react";
 import { useSearchParams } from "react-router-dom";
 import { Arrow, Orb } from "../components/StippleCanvas";
 import { useBackend } from "../context/BackendContext";
+import { useLanguage } from "../context/LanguageContext";
 import { AnalyzePayload, AnalyzeResponse, ThreatVector } from "../lib/offlineEngine";
 
 interface VectorMeta {
@@ -13,18 +14,14 @@ interface VectorMeta {
 }
 
 const VECTORS: VectorMeta[] = [
-  { id: "auto", label: "Auto", mode: "url", badge: "Auto-detect", hint: "Detects URL, SMS, domain, OAuth, or email input" },
   { id: "url", label: "URL / Web", mode: "url", badge: "ML (26/48) + Rules", hint: "Model A fast path (26 URL features) or Deep Model B (48 features)" },
   { id: "smishing", label: "Smishing / Call", mode: "text", badge: "ML (5.9k) + Rules", hint: "SMS phishing classifier + synthetic call-scam signal" },
   { id: "pharming", label: "Pharming / DNS", mode: "domain", badge: "Partial ML + Rules", hint: "Generated/tunneling domain ML + homograph/punycode + deep DNS/TLS" },
   { id: "email", label: "Email", mode: "email", badge: "Rules + Tiny ML", hint: "Validated on 200 emails (rules primary, TF-IDF secondary)" },
   { id: "bec", label: "BEC", mode: "email", badge: "Rules + Tiny ML", hint: "Executive wire-transfer & display-name spoof rules" },
-  { id: "clone", label: "Clone", mode: "email", badge: "Rules", hint: "Brand-cloned message & mismatched link checks" },
-  { id: "bulk", label: "Bulk", mode: "email", badge: "Rules", hint: "Mass campaign & credential-lure heuristics" },
   { id: "whaling", label: "Whaling", mode: "email", badge: "Rules only", hint: "C-suite impersonation & confidential transfer rules (no ML data)" },
   { id: "oauth", label: "OAuth", mode: "url", badge: "Rules only", hint: "Authorization redirect_uri & over-privileged scope rules (no ML data)" },
   { id: "quishing", label: "Quishing", mode: "text", badge: "ML (20k QR) + Rules", hint: "Upload QR PNG/JPG or paste QR payload (Kaggle qr-code-quishing-200k)" },
-  { id: "angler", label: "Angler", mode: "text", badge: "Rules only", hint: "Fake support handle & seed-phrase lure rules (no ML data)" },
 ];
 
 const SAMPLES: { label: string; vector: ThreatVector; payload: AnalyzePayload }[] = [
@@ -96,9 +93,10 @@ const FAQS = [
 
 export function WorkbenchPage({ dark }: { dark: boolean }) {
   const { analyze, online, token, reportUrl, chainReport } = useBackend();
+  const { t } = useLanguage();
   const [searchParams] = useSearchParams();
 
-  const [vector, setVector] = React.useState<ThreatVector>("auto");
+  const [vector, setVector] = React.useState<ThreatVector>("url");
   const [urlInput, setUrlInput] = React.useState("");
   const [domainInput, setDomainInput] = React.useState("");
   const [textInput, setTextInput] = React.useState("");
@@ -190,26 +188,6 @@ export function WorkbenchPage({ dark }: { dark: boolean }) {
               <span className="sol-muted">Catch phishing</span>
               <span>Before the Click</span>
             </h1>
-            <p className="sol-hero-text">
-              Real-time multi-vector inspection across URLs, SMS smishing, DGA/tunneling domains,
-              and BEC emails — powered by dataset-trained models with full offline fallback.
-            </p>
-            <div className="sol-hero-cta">
-              <a
-                href="#workbench"
-                className="sol-btn"
-                onClick={(e) => {
-                  e.preventDefault();
-                  document.getElementById("workbench")?.scrollIntoView({ behavior: "smooth" });
-                }}
-              >
-                Open Workbench
-                <Arrow />
-              </a>
-              <span style={{ fontSize: 12.5, color: "var(--sol-soft)" }}>
-                {online ? "Connected to Django API (:8000)" : "Offline mode active (Model A JSON)"}
-              </span>
-            </div>
           </div>
           <Orb dark={dark} />
         </div>
@@ -220,8 +198,8 @@ export function WorkbenchPage({ dark }: { dark: boolean }) {
         <div className="sol-wrap">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap", marginBottom: 18 }}>
             <div>
-              <span className="sol-mono">Multi-Vector Inspector</span>
-              <h2 className="sol-h2" style={{ marginTop: 4 }}>Threat Workbench</h2>
+              <span className="sol-mono">{t("multi_vector_inspector")}</span>
+              <h2 className="sol-h2" style={{ marginTop: 4 }}>{t("threat_workbench")}</h2>
             </div>
             <span className="sol-status-chip">
               <strong>{meta.badge}</strong>
@@ -250,28 +228,14 @@ export function WorkbenchPage({ dark }: { dark: boolean }) {
               {meta.hint}
             </p>
 
-            {/* Sample presets */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 16 }}>
-              <span className="sol-mono" style={{ alignSelf: "center", marginRight: 6 }}>Samples:</span>
-              {SAMPLES.map((s) => (
-                <button
-                  key={s.label}
-                  type="button"
-                  className="sol-seg-btn"
-                  style={{ border: "1px solid var(--sol-line2)", background: "var(--sol-paper)", height: 26, fontSize: 11.5 }}
-                  onClick={() => applySample(s)}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
+            {/* Sample presets removed */}
 
             {/* Form */}
             <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               {meta.mode === "url" && (
                 <div className="sol-grid-2">
                   <div>
-                    <label className="sol-mono" htmlFor="cp-url">Target URL</label>
+                    <label className="sol-mono" htmlFor="cp-url">{t("target_url")}</label>
                     <input
                       id="cp-url"
                       className="sol-input"

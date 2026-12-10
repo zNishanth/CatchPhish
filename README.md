@@ -99,3 +99,32 @@ In another terminal inside `contracts/`:
 npm run deploy:local
 ```
 Set `CONTRACT_ADDRESS` in `backend/.env` and restart the Django server.
+
+
+---
+
+## Pre-Navigation Safety Gate & Decision Thresholds
+
+| Risk Score | Verdict | Extension Behavior |
+|---|---|---|
+| `0 – 39` | **SAFE** | Brief toast (`Safe – score X/100`) and automatic navigation |
+| `40 – 80` | **SUSPICIOUS** | Interstitial with risk gauge & translated factors; **Go back to safety** (primary) + **Proceed anyway** (3s delay + checkbox) + **Report phishing** |
+| `81 – 100` | **DANGEROUS** | **Hard block**; defanged URL, **Go back to safety** + **Report phishing** + **Report as false positive** (no proceed button) |
+
+### Extension Locale Check
+```powershell
+cd extension
+npm test
+```
+
+### 10-URL Test Checklist
+1. `https://www.google.com` → **SAFE** (allowlisted, <50ms)
+2. `https://github.com/anthropics` → **SAFE** (allowlisted)
+3. `http://example.com` → **SAFE/LOW** (`NO_HTTPS` factor)
+4. `http://192.168.1.50/login` → **SUSPICIOUS/DANGEROUS** (`IP_LITERAL_HOST`, `NO_HTTPS`)
+5. `http://user@xn--pple-43d.com/login` → **DANGEROUS** (`AT_SYMBOL_IN_URL`, `PUNYCODE_HOMOGRAPH`, `NO_HTTPS`)
+6. `https://bit.ly/3xyz` → **SUSPICIOUS** (`URL_SHORTENER`)
+7. `https://paypal-verify-login.tk/signin` → **DANGEROUS** (`SUSPICIOUS_TLD`, `BRAND_IMPERSONATION`)
+8. `https://a.b.c.d.e.login-secure.xyz/auth` → **SUSPICIOUS/DANGEROUS** (`EXCESSIVE_SUBDOMAINS`, `SUSPICIOUS_TLD`)
+9. `https://example.org/app-update.apk` → **SUSPICIOUS/DANGEROUS** (`APK_DOWNLOAD`)
+10. Any URL in `/api/blocklist/` → **DANGEROUS** (`risk_score: 100`, `COMMUNITY_REPORTED`, hard-blocked)
