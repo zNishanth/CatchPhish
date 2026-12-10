@@ -26,17 +26,17 @@ export default function App() {
   return (
     <LanguageProvider>
       <BackendProvider>
-      <HashRouter>
-        <Layout dark={dark} onToggleTheme={toggleTheme}>
-          <Routes>
-            <Route path="/" element={<WorkbenchPage dark={dark} />} />
-            <Route path="/check" element={<WorkbenchPage dark={dark} />} />
-            <Route path="/feed" element={<LiveFeedPage />} />
-            <Route path="/models" element={<ModelHubPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-          </Routes>
-        </Layout>
-      </HashRouter>
+        <HashRouter>
+          <Layout dark={dark} onToggleTheme={toggleTheme}>
+            <Routes>
+              <Route path="/" element={<WorkbenchPage dark={dark} />} />
+              <Route path="/check" element={<WorkbenchPage dark={dark} />} />
+              <Route path="/feed" element={<LiveFeedPage />} />
+              <Route path="/models" element={<ModelHubPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+            </Routes>
+          </Layout>
+        </HashRouter>
       </BackendProvider>
     </LanguageProvider>
   );

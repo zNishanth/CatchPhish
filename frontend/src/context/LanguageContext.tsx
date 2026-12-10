@@ -1,173 +1,265 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import * as React from "react";
+import en from "../i18n/locales/en.json";
+import hi from "../i18n/locales/hi.json";
+import mr from "../i18n/locales/mr.json";
+import ta from "../i18n/locales/ta.json";
+import bn from "../i18n/locales/bn.json";
+import te from "../i18n/locales/te.json";
+import kn from "../i18n/locales/kn.json";
+import ml from "../i18n/locales/ml.json";
+import ur from "../i18n/locales/ur.json";
+import ru from "../i18n/locales/ru.json";
+import { LANGUAGE_MAP, LocaleCode, ScriptGroup, SUPPORTED_LANGUAGES } from "../i18n/types";
+import {
+  mapApiMessage,
+  mapCoverageNote,
+  mapReasonText,
+  mapSignalDetail,
+  mapSignalName,
+} from "../i18n/backendMapper";
 
-export const LANG_OPTIONS: { code: string; label: string }[] = [
-  { code: "en", label: "English" },
-  { code: "hi", label: "हिन्दी (Hindi)" },
-  { code: "kn", label: "ಕನ್ನಡ (Kannada)" },
-  { code: "ta", label: "தமிழ் (Tamil)" },
-  { code: "te", label: "తెలుగు (Telugu)" },
-  { code: "ml", label: "മലയാളം (Malayalam)" },
-  { code: "bn", label: "বাংলা (Bengali)" },
-  { code: "mr", label: "मराठी (Marathi)" },
-  { code: "es", label: "Español (Spanish)" },
-  { code: "fr", label: "Français (French)" },
-  { code: "ru", label: "Русский (Russian)" },
-  { code: "ur", label: "اردو (Urdu)" },
-];
+type Dict = Record<string, unknown>;
 
-const DICTS: Record<string, Record<string, string>> = {
-  en: {
-    nav_workbench: "Workbench",
-    nav_live_feed: "Live Feed",
-    nav_model_hub: "Model Hub",
-    nav_settings: "Settings",
-    backend_online: "Backend Online",
-    backend_offline: "Offline · Model A",
-    threat_workbench: "Threat Workbench",
-    analyze: "Analyze",
-  },
-  hi: {
-    nav_workbench: "वर्कबेंच",
-    nav_live_feed: "लाइव फ़ीड",
-    nav_model_hub: "मॉडल हब",
-    nav_settings: "सेटिंग्स",
-    backend_online: "बैकएंड ऑनलाइन",
-    backend_offline: "ऑफ़लाइन · मॉडल A",
-    threat_workbench: "थ्रेट वर्कबेंच",
-    analyze: "जांचें",
-  },
-  kn: {
-    nav_workbench: "ವರ್ಕ್‌ಬೆಂಚ್",
-    nav_live_feed: "ಲೈವ್ ಫೀಡ್",
-    nav_model_hub: "ಮಾಡೆಲ್ ಹಬ್",
-    nav_settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
-    backend_online: "ಬ್ಯಾಕೆಂಡ್ ಆನ್‌ಲೈನ್",
-    backend_offline: "ಆಫ್‌ಲೈನ್ · ಮಾಡೆಲ್ A",
-    threat_workbench: "ಥ್ರೆಟ್ ವರ್ಕ್‌ಬೆಂಚ್",
-    analyze: "ವಿಶ್ಲೇಷಿಸಿ",
-  },
-  ta: {
-    nav_workbench: "பணிப்பலகை",
-    nav_live_feed: "நேரலை ஊட்டம்",
-    nav_model_hub: "மாதிரி மையம்",
-    nav_settings: "அமைப்புகள்",
-    backend_online: "பின்தளம் ஆன்லைன்",
-    backend_offline: "ஆஃப்லைன் · மாதிரி A",
-    threat_workbench: "அச்சுறுத்தல் பணிப்பலகை",
-    analyze: "ஆய்வு செய்",
-  },
-  te: {
-    nav_workbench: "వర్క్‌బెంచ్",
-    nav_live_feed: "లైవ్ ఫీడ్",
-    nav_model_hub: "మోడల్ హబ్",
-    nav_settings: "సెట్టింగ్‌లు",
-    backend_online: "బ్యాకెండ్ ఆన్‌లైన్",
-    backend_offline: "ఆఫ్‌లైన్ · మోడల్ A",
-    threat_workbench: "థ్రెట్ వర్క్‌బೆంచ్",
-    analyze: "విశ్లేషించు",
-  },
-  ml: {
-    nav_workbench: "വർക്ക്‌ബെഞ്ച്",
-    nav_live_feed: "ലൈവ് ഫീഡ്",
-    nav_model_hub: "മോഡൽ ഹബ്",
-    nav_settings: "ക്രമീകരണങ്ങൾ",
-    backend_online: "ബാക്കെൻഡ് ഓൺലൈൻ",
-    backend_offline: "ഓഫ്‌ലൈൻ · മോഡൽ A",
-    threat_workbench: "ത്രെട്ട് വർക്ക്‌ബെഞ്ച്",
-    analyze: "പരിശോധിക്കുക",
-  },
-  bn: {
-    nav_workbench: "ওয়ার্কবেঞ্চ",
-    nav_live_feed: "লাইভ ফিড",
-    nav_model_hub: "মডেল হাব",
-    nav_settings: "সেটিংস",
-    backend_online: "ব্যাকএন্ড অনলাইন",
-    backend_offline: "অফলাইন · মডেল A",
-    threat_workbench: "থ্রেট ওয়ার্কবেঞ্চ",
-    analyze: "বিশ্লেষণ করুন",
-  },
-  mr: {
-    nav_workbench: "वर्कबेंच",
-    nav_live_feed: "लाइव्ह फीड",
-    nav_model_hub: "मॉडेल हब",
-    nav_settings: "सेटिंग्ज",
-    backend_online: "बॅकएंड ऑनलाइन",
-    backend_offline: "ऑफलाइन · मॉडेल A",
-    threat_workbench: "थ्रेट वर्कबेंच",
-    analyze: "तपासा",
-  },
-  es: {
-    nav_workbench: "Banco de trabajo",
-    nav_live_feed: "Feed en vivo",
-    nav_model_hub: "Centro de modelos",
-    nav_settings: "Configuración",
-    backend_online: "Backend en línea",
-    backend_offline: "Sin conexión · Modelo A",
-    threat_workbench: "Banco de amenazas",
-    analyze: "Analizar",
-  },
-  fr: {
-    nav_workbench: "Atelier",
-    nav_live_feed: "Flux en direct",
-    nav_model_hub: "Hub de modèles",
-    nav_settings: "Paramètres",
-    backend_online: "Backend en ligne",
-    backend_offline: "Hors ligne · Modèle A",
-    threat_workbench: "Atelier des menaces",
-    analyze: "Analyser",
-  },
-  ru: {
-    nav_workbench: "Рабочая панель",
-    nav_live_feed: "Лента в реальном времени",
-    nav_model_hub: "Центр моделей",
-    nav_settings: "Настройки",
-    backend_online: "Бэкенд онлайн",
-    backend_offline: "Офлайн · Модель A",
-    threat_workbench: "Анализ угроз",
-    analyze: "Проверить",
-  },
-  ur: {
-    nav_workbench: "ورک بینچ",
-    nav_live_feed: "لائیو فیڈ",
-    nav_model_hub: "ماڈل ہب",
-    nav_settings: "ترتیبات",
-    backend_online: "بیک اینڈ آن لائن",
-    backend_offline: "آف لائن · ماڈل A",
-    threat_workbench: "خطرات کا ورک بینچ",
-    analyze: "تجزیہ کریں",
-  },
+const LOCALES: Record<LocaleCode, Dict> = {
+  en,
+  hi,
+  mr,
+  ta,
+  bn,
+  te,
+  kn,
+  ml,
+  ur,
+  ru,
 };
 
-interface LangCtx {
-  lang: string;
-  setLang: (code: string) => void;
-  t: (key: string) => string;
+const STORAGE_KEY = "cp_lang";
+
+function getByPath(obj: unknown, key: string): string | undefined {
+  const parts = key.split(".");
+  let cur: unknown = obj;
+  for (const part of parts) {
+    if (cur && typeof cur === "object" && part in (cur as Record<string, unknown>)) {
+      cur = (cur as Record<string, unknown>)[part];
+    } else {
+      return undefined;
+    }
+  }
+  return typeof cur === "string" ? cur : undefined;
 }
 
-const LanguageContext = createContext<LangCtx>({
-  lang: "en",
-  setLang: () => {},
-  t: (k) => k,
-});
+function interpolate(template: string, vars?: Record<string, string | number>): string {
+  if (!vars) return template;
+  return template.replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
+    name in vars ? String(vars[name]) : `{{${name}}}`
+  );
+}
+
+interface LanguageContextValue {
+  lang: LocaleCode;
+  setLang: (code: LocaleCode) => void;
+  bcp47: string;
+  dir: "ltr" | "rtl";
+  scriptGroup: ScriptGroup;
+  languages: typeof SUPPORTED_LANGUAGES;
+  t: (key: string, vars?: Record<string, string | number>) => string;
+  formatNumber: (n: number, opts?: Intl.NumberFormatOptions) => string;
+  formatPercent: (val: number, isRatio?: boolean, digits?: number) => string;
+  formatTime: (isoOrDate: string | number | Date) => string;
+  translateVector: (vectorId: string) => string;
+  translateVerdict: (verdict: string) => string;
+  translateSource: (source: string) => string;
+  translateReason: (reason: string) => string;
+  translateSignalName: (name: string) => string;
+  translateSignalDetail: (detail: string) => string;
+  translateCoverageNote: (note: string, vector: string) => string;
+  translateApiMessage: (msg: string) => string;
+  translateFeature: (featureKey: string) => string;
+}
+
+const LanguageContext = React.createContext<LanguageContextValue | null>(null);
+
+function resolveInitialLang(): LocaleCode {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY) as LocaleCode | null;
+    if (saved && saved in LOCALES) return saved;
+  } catch {
+    // ignore storage access issues
+  }
+  return "en";
+}
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLang] = useState(() => localStorage.getItem("cp_lang") || "en");
+  const [lang, setLangState] = React.useState<LocaleCode>(resolveInitialLang);
 
-  useEffect(() => {
-    localStorage.setItem("cp_lang", lang);
-    document.documentElement.dir = lang === "ur" ? "rtl" : "ltr";
-    document.documentElement.lang = lang;
-  }, [lang]);
+  const meta = LANGUAGE_MAP[lang] || LANGUAGE_MAP.en;
 
-  const t = (key: string) => DICTS[lang]?.[key] ?? DICTS.en[key] ?? key;
+  const setLang = React.useCallback((code: LocaleCode) => {
+    if (!(code in LOCALES)) return;
+    setLangState(code);
+    try {
+      localStorage.setItem(STORAGE_KEY, code);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const t = React.useCallback(
+    (key: string, vars?: Record<string, string | number>): string => {
+      const activeDict = LOCALES[lang] || LOCALES.en;
+      const val = getByPath(activeDict, key) ?? getByPath(LOCALES.en, key) ?? key;
+      return interpolate(val, vars);
+    },
+    [lang]
+  );
+
+  // Sync <html lang>, <html dir>, script attribute, and document.title whenever language changes
+  React.useEffect(() => {
+    const root = document.documentElement;
+    root.lang = meta.bcp47;
+    root.dir = meta.dir;
+    root.dataset.script = meta.scriptGroup;
+    document.title = t("brand.pageTitle");
+    const desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.setAttribute("content", t("brand.metaDescription"));
+  }, [meta, t]);
+
+  const formatNumber = React.useCallback(
+    (n: number, opts?: Intl.NumberFormatOptions): string => {
+      if (!Number.isFinite(n)) return t("modelhub.validationGraph.naLabel");
+      try {
+        return new Intl.NumberFormat(meta.bcp47, opts).format(n);
+      } catch {
+        return String(n);
+      }
+    },
+    [meta.bcp47, t]
+  );
+
+  const formatPercent = React.useCallback(
+    (val: number, isRatio = false, digits = 1): string => {
+      if (!Number.isFinite(val)) return t("modelhub.validationGraph.naLabel");
+      const pct = isRatio ? val * 100 : val;
+      return (
+        formatNumber(pct, {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        }) + "%"
+      );
+    },
+    [formatNumber, t]
+  );
+
+  const formatTime = React.useCallback(
+    (isoOrDate: string | number | Date): string => {
+      const d = isoOrDate instanceof Date ? isoOrDate : new Date(isoOrDate);
+      if (Number.isNaN(d.getTime())) return String(isoOrDate);
+      try {
+        return new Intl.DateTimeFormat(meta.bcp47, {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        }).format(d);
+      } catch {
+        return d.toLocaleTimeString();
+      }
+    },
+    [meta.bcp47]
+  );
+
+  const translateVector = React.useCallback(
+    (vectorId: string) => {
+      const k = `vectors.${vectorId}.label`;
+      const res = t(k);
+      return res !== k ? res : vectorId;
+    },
+    [t]
+  );
+
+  const translateVerdict = React.useCallback(
+    (verdict: string) => {
+      const k = `results.verdict.${verdict}`;
+      const res = t(k);
+      return res !== k ? res : verdict;
+    },
+    [t]
+  );
+
+  const translateSource = React.useCallback(
+    (source: string) => {
+      const k = `results.sources.${source}`;
+      const res = t(k);
+      return res !== k ? res : source;
+    },
+    [t]
+  );
+
+  const translateReason = React.useCallback(
+    (reason: string) => mapReasonText(reason, t, formatNumber),
+    [t, formatNumber]
+  );
+
+  const translateSignalName = React.useCallback(
+    (name: string) => mapSignalName(name, t),
+    [t]
+  );
+
+  const translateSignalDetail = React.useCallback(
+    (detail: string) => mapSignalDetail(detail, t, formatNumber),
+    [t, formatNumber]
+  );
+
+  const translateCoverageNote = React.useCallback(
+    (note: string, vector: string) => mapCoverageNote(note, vector, t),
+    [t]
+  );
+
+  const translateApiMessage = React.useCallback(
+    (msg: string) => mapApiMessage(msg, t, formatNumber),
+    [t, formatNumber]
+  );
+
+  const translateFeature = React.useCallback(
+    (featureKey: string) => {
+      const k = `features.${featureKey}`;
+      const res = t(k);
+      return res !== k ? res : featureKey;
+    },
+    [t]
+  );
 
   return (
-    <LanguageContext.Provider value={{ lang, setLang, t }}>
+    <LanguageContext.Provider
+      value={{
+        lang,
+        setLang,
+        bcp47: meta.bcp47,
+        dir: meta.dir,
+        scriptGroup: meta.scriptGroup,
+        languages: SUPPORTED_LANGUAGES,
+        t,
+        formatNumber,
+        formatPercent,
+        formatTime,
+        translateVector,
+        translateVerdict,
+        translateSource,
+        translateReason,
+        translateSignalName,
+        translateSignalDetail,
+        translateCoverageNote,
+        translateApiMessage,
+        translateFeature,
+      }}
+    >
       {children}
     </LanguageContext.Provider>
   );
 }
 
 export function useLanguage() {
-  return useContext(LanguageContext);
+  const ctx = React.useContext(LanguageContext);
+  if (!ctx) throw new Error("useLanguage must be used inside LanguageProvider");
+  return ctx;
 }

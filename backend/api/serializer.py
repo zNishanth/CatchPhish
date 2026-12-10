@@ -27,8 +27,6 @@ class SenderSerializer(serializers.Serializer):
 class ScanSerializer(serializers.Serializer):
     links = LinkItemSerializer(many=True, allow_empty=True, max_length=60, required=False, default=list)
     sender = SenderSerializer(required=False, allow_null=True, default=None)
-    page_url = serializers.CharField(max_length=2048, required=False, allow_blank=True, default="")
-    context = serializers.CharField(max_length=64, required=False, allow_blank=True, default="")
 
 
 class SignupSerializer(serializers.ModelSerializer):

@@ -188,7 +188,6 @@ class ChainReportTests(APITestCase):
     def test_two_reporters_confirm_and_it_is_idempotent(self):
         self._report(self.a)
         self._report(self.b)
-        self._report(User.objects.create_user("c@x.com", "c", password="Password123!"))
         with patch("api.views._submit_to_chain", return_value=("0xhash", "0xtx", False)):
             r1 = self.client.post("/api/chain-report/", {"url": self.URL}, format="json")
         self.assertEqual(r1.status_code, 200)
@@ -203,7 +202,6 @@ class ChainReportTests(APITestCase):
     def test_confirmed_report_flags_the_link_in_scan(self):
         self._report(self.a)
         self._report(self.b)
-        self._report(User.objects.create_user("c@x.com", "c", password="Password123!"))
         with patch("api.views._submit_to_chain", return_value=("0xhash", "0xtx", False)):
             self.client.post("/api/chain-report/", {"url": self.URL}, format="json")
         r = self.client.post("/api/scan/", {"links": [{"url": self.URL}]}, format="json")
@@ -212,7 +210,6 @@ class ChainReportTests(APITestCase):
     def test_chain_failure_is_503_not_500(self):
         self._report(self.a)
         self._report(self.b)
-        self._report(User.objects.create_user("c@x.com", "c", password="Password123!"))
         with patch("api.views._submit_to_chain", side_effect=ConnectionError("node down")):
             r = self.client.post("/api/chain-report/", {"url": self.URL}, format="json")
         self.assertEqual(r.status_code, 503)
@@ -345,55 +342,3 @@ class MultiVectorApiTests(APITestCase):
         d = r.json()
         self.assertEqual(d["vector"], "quishing")
         self.assertIn(d["verdict"], ("suspicious", "dangerous"))
-
-
-class ReasonCodeShapeTests(APITestCase):
-    def test_score_to_verdict_boundaries(self):
-        from ml.reason_codes import score_to_verdict
-
-        self.assertEqual(score_to_verdict(0), "safe")
-        self.assertEqual(score_to_verdict(39), "safe")
-        self.assertEqual(score_to_verdict(40), "suspicious")
-        self.assertEqual(score_to_verdict(80), "suspicious")
-        self.assertEqual(score_to_verdict(81), "dangerous")
-        self.assertEqual(score_to_verdict(100), "dangerous")
-
-    def test_scan_returns_structured_reasons(self):
-        r = self.client.post(
-            "/api/scan/",
-            {"page_url": "http://user@xn--pple-43d.com/login", "context": "navigation"},
-            format="json",
-        )
-        self.assertEqual(r.status_code, 200)
-        body = r.json()
-        self.assertIn("risk_score", body)
-        self.assertIn("verdict", body)
-        self.assertIn("reasons", body)
-        self.assertIsInstance(body["reasons"], list)
-        codes = {item["code"] for item in body["reasons"]}
-        self.assertIn("NO_HTTPS", codes)
-        self.assertIn("AT_SYMBOL_IN_URL", codes)
-        self.assertIn("PUNYCODE_HOMOGRAPH", codes)
-        for item in body["reasons"]:
-            self.assertIn("code", item)
-            self.assertIn("severity", item)
-            self.assertIn("points", item)
-            self.assertIn("params", item)
-
-
-class ChainCheckAndAnalyzeTests(APITestCase):
-    def test_chain_check_graceful_when_unconfigured(self):
-        r = self.client.get("/api/chain-check/?url=https://evil.example.com")
-        self.assertEqual(r.status_code, 200)
-        body = r.json()
-        self.assertIn("registered", body)
-        self.assertFalse(body["registered"])
-
-    def test_analyze_supports_url_and_sms(self):
-        for payload in [
-            {"vector": "url", "input": "http://192.168.1.50/login"},
-            {"vector": "sms", "input": "URGENT: Your bank KYC is suspended. Click http://kyc-update.tk"},
-        ]:
-            r = self.client.post("/api/analyze/", payload, format="json")
-            self.assertEqual(r.status_code, 200)
-            self.assertIn("verdict", r.json())

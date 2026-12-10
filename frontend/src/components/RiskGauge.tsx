@@ -1,69 +1,215 @@
 import * as React from "react";
-import { getRiskLevel, RISK_LEVELS } from "../lib/riskLevels";
+import { useLanguage } from "../context/LanguageContext";
+import { RISK_LEGEND_ORDER, RISK_TIERS, resolveRiskTier } from "../lib/riskLevels";
 
 interface RiskGaugeProps {
   score: number | null;
-  loading?: boolean;
-  error?: string | null;
+  verdict?: string | null;
 }
 
-export function RiskGauge({ score, loading = false, error = null }: RiskGaugeProps) {
-  const active = score !== null ? Math.max(0, Math.min(100, Math.round(score))) : null;
-  const level = active !== null ? getRiskLevel(active) : null;
-  const angle = active !== null ? -90 + (active / 100) * 180 : -90;
+const CX = 140;
+const CY = 128;
+const R = 96;
+const STROKE_W = 18;
+
+function polarToCartesian(cx: number, cy: number, radius: number, angleDeg: number) {
+  const rad = ((180 - angleDeg) * Math.PI) / 180;
+  return {
+    x: cx + radius * Math.cos(rad),
+    y: cy - radius * Math.sin(rad),
+  };
+}
+
+function describeArc(cx: number, cy: number, radius: number, startPct: number, endPct: number) {
+  const startAngle = (startPct / 100) * 180;
+  const endAngle = (endPct / 100) * 180;
+  const start = polarToCartesian(cx, cy, radius, startAngle);
+  const end = polarToCartesian(cx, cy, radius, endAngle);
+  const largeArc = endAngle - startAngle > 180 ? 1 : 0;
+  return `M ${start.x.toFixed(2)} ${start.y.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${end.x.toFixed(2)} ${end.y.toFixed(2)}`;
+}
+
+export function RiskGauge({ score, verdict }: RiskGaugeProps) {
+  const { t, formatNumber } = useLanguage();
+  const tier = resolveRiskTier(score, verdict);
+  const isIdle = tier === "idle" || score === null;
+  const clamped = isIdle ? 0 : Math.max(0, Math.min(100, Math.round(score)));
+  const activeMeta = tier !== "idle" ? RISK_TIERS[tier] : null;
+  const activeColor = activeMeta ? activeMeta.color : "var(--sol-muted)";
+  const activeGlow = activeMeta ? activeMeta.glow : "transparent";
+
+  // Needle rotates from -90deg (0%) to +90deg (100%)
+  const needleDeg = -90 + (clamped / 100) * 180;
+  const filterId = React.useId().replace(/:/g, "");
 
   return (
-    <div className="sol-surface" style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 20 }}>
-      <div className="sol-mono" style={{ marginBottom: 8 }}>Risk Gauge</div>
-      <svg
-        viewBox="0 0 220 130"
-        width="100%"
-        style={{ maxWidth: 240, overflow: "visible" }}
-        role="img"
-        aria-label={active !== null && level ? `Risk level: ${level.label}, ${active} percent` : "Risk gauge idle"}
-      >
-        {/* 4 coloured zones */}
-        <path d="M 20 110 A 90 90 0 0 1 46.36 46.36" fill="none" stroke={RISK_LEVELS[0].color} strokeWidth="14" strokeOpacity={active === null ? 0.25 : 0.9} />
-        <path d="M 46.36 46.36 A 90 90 0 0 1 110 20" fill="none" stroke={RISK_LEVELS[1].color} strokeWidth="14" strokeOpacity={active === null ? 0.25 : 0.9} />
-        <path d="M 110 20 A 90 90 0 0 1 173.64 46.36" fill="none" stroke={RISK_LEVELS[2].color} strokeWidth="14" strokeOpacity={active === null ? 0.25 : 0.9} />
-        <path d="M 173.64 46.36 A 90 90 0 0 1 200 110" fill="none" stroke={RISK_LEVELS[3].color} strokeWidth="14" strokeOpacity={active === null ? 0.25 : 0.9} />
-
-        {/* Needle */}
-        <g
+    <div
+      className="sol-gauge-card"
+      style={{
+        borderColor: activeMeta ? `${activeMeta.color}44` : "var(--sol-line)",
+        boxShadow: activeMeta
+          ? `0 0 28px -10px ${activeGlow}, var(--sol-shadow)`
+          : "var(--sol-shadow)",
+      }}
+    >
+      <div className="sol-gauge-head">
+        <span className="sol-mono">{t("gauge.title")}</span>
+        <span
+          className="sol-gauge-badge"
           style={{
-            transform: `rotate(${angle}deg)`,
-            transformOrigin: "110px 110px",
-            transition: "transform 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
+            color: activeMeta ? activeMeta.color : "var(--sol-muted)",
+            background: activeMeta ? activeMeta.bgTint : "var(--sol-panel)",
+            borderColor: activeMeta ? `${activeMeta.color}55` : "var(--sol-line2)",
           }}
         >
-          <line x1="110" y1="110" x2="110" y2="32" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-          <circle cx="110" cy="110" r="6" fill="currentColor" />
-        </g>
-      </svg>
+          <span
+            className="sol-gauge-dot"
+            style={{ background: activeMeta ? activeMeta.color : "var(--sol-muted)" }}
+          />
+          {t(`gauge.tiers.${tier}`)}
+        </span>
+      </div>
 
-      {loading ? (
-        <div style={{ fontSize: 13, color: "var(--sol-soft)", marginTop: 4 }}>Analyzing…</div>
-      ) : error ? (
-        <div style={{ fontSize: 13, color: "#d93025", marginTop: 4 }}>Analysis failed</div>
-      ) : active !== null && level ? (
-        <div style={{ textAlign: "center", marginTop: 4 }}>
-          <div style={{ fontSize: 28, fontWeight: 700, color: level.color, lineHeight: 1.1 }}>{active}%</div>
-          <div style={{ fontSize: 13.5, fontWeight: 600, color: level.color }}>{level.label}</div>
-        </div>
-      ) : (
-        <div style={{ fontSize: 12.5, color: "var(--sol-soft)", textAlign: "center", marginTop: 6 }}>
-          Run an analysis to see the risk level
-        </div>
+      <div className="sol-gauge-svg-wrap" dir="ltr">
+        <svg
+          viewBox="0 0 280 156"
+          className="sol-gauge-svg"
+          role="img"
+          aria-label={
+            isIdle
+              ? t("gauge.idleBadge")
+              : t("gauge.scaleAria", { score: formatNumber(clamped) })
+          }
+        >
+          <defs>
+            <filter id={`glow-${filterId}`} x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor={activeColor} floodOpacity="0.45" />
+            </filter>
+          </defs>
+
+          {/* 4-tier subtle track segments */}
+          <path
+            d={describeArc(CX, CY, R, 0, 14.5)}
+            fill="none"
+            stroke={RISK_TIERS.no_risk.color}
+            strokeWidth={STROKE_W}
+            strokeOpacity={0.22}
+            strokeLinecap="butt"
+          />
+          <path
+            d={describeArc(CX, CY, R, 15.5, 29.5)}
+            fill="none"
+            stroke={RISK_TIERS.low_risk.color}
+            strokeWidth={STROKE_W}
+            strokeOpacity={0.22}
+            strokeLinecap="butt"
+          />
+          <path
+            d={describeArc(CX, CY, R, 30.5, 59.5)}
+            fill="none"
+            stroke={RISK_TIERS.suspicious.color}
+            strokeWidth={STROKE_W}
+            strokeOpacity={0.22}
+            strokeLinecap="butt"
+          />
+          <path
+            d={describeArc(CX, CY, R, 60.5, 100)}
+            fill="none"
+            stroke={RISK_TIERS.dangerous.color}
+            strokeWidth={STROKE_W}
+            strokeOpacity={0.22}
+            strokeLinecap="butt"
+          />
+
+          {/* Active filled progress arc */}
+          {!isIdle && clamped > 0 && (
+            <path
+              d={describeArc(CX, CY, R, 0, Math.max(2, clamped))}
+              fill="none"
+              stroke={activeColor}
+              strokeWidth={STROKE_W}
+              strokeLinecap="round"
+              filter={`url(#glow-${filterId})`}
+              style={{ transition: "all 0.55s cubic-bezier(0.22, 1, 0.36, 1)" }}
+            />
+          )}
+
+          {/* Tick labels: 0, 30, 60, 100 */}
+          {[0, 30, 60, 100].map((tick) => {
+            const p = polarToCartesian(CX, CY, R + 18, (tick / 100) * 180);
+            return (
+              <text
+                key={tick}
+                x={p.x}
+                y={p.y + 3}
+                textAnchor="middle"
+                fontSize="10"
+                fill="var(--sol-muted)"
+              >
+                {formatNumber(tick)}
+              </text>
+            );
+          })}
+
+          {/* Animated Needle */}
+          <g
+            style={{
+              transform: `rotate(${needleDeg}deg)`,
+              transformOrigin: `${CX}px ${CY}px`,
+              transition: "transform 0.65s cubic-bezier(0.22, 1, 0.36, 1)",
+            }}
+          >
+            <polygon
+              points={`${CX - 3.5},${CY} ${CX + 3.5},${CY} ${CX},${CY - (R - 14)}`}
+              fill={isIdle ? "var(--sol-muted)" : activeColor}
+              opacity={isIdle ? 0.45 : 0.95}
+            />
+            <circle
+              cx={CX}
+              cy={CY}
+              r="7.5"
+              fill="var(--sol-card)"
+              stroke={isIdle ? "var(--sol-muted)" : activeColor}
+              strokeWidth="3"
+            />
+          </g>
+        </svg>
+      </div>
+
+      <div className="sol-gauge-score-row">
+        <span
+          className="sol-gauge-score"
+          style={{ color: isIdle ? "var(--sol-muted)" : activeColor }}
+        >
+          {isIdle ? t("gauge.idleScore") : formatNumber(clamped)}
+        </span>
+        {!isIdle && (
+          <span className="sol-gauge-outof">
+            {t("gauge.scoreOutOf", { max: formatNumber(100) })}
+          </span>
+        )}
+      </div>
+
+      {isIdle && (
+        <p className="sol-gauge-idle-hint">{t("gauge.idleHint")}</p>
       )}
 
-      {/* 4-level legend */}
-      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, marginTop: 14, fontSize: 11 }}>
-        {RISK_LEVELS.map((lvl) => (
-          <span key={lvl.id} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: lvl.color, display: "inline-block" }} />
-            <span>{lvl.label}</span>
-          </span>
-        ))}
+      {/* Compact 4-tier legend */}
+      <div className="sol-gauge-legend">
+        {RISK_LEGEND_ORDER.map((k) => {
+          const item = RISK_TIERS[k];
+          const active = tier === k;
+          return (
+            <div
+              key={k}
+              className="sol-gauge-legend-item"
+              data-active={active ? "true" : undefined}
+            >
+              <span className="sol-gauge-dot" style={{ background: item.color }} />
+              <span>{t(`gauge.tiers.${k}`)}</span>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

@@ -1,256 +1,452 @@
 import * as React from "react";
+import { ConfusionMatrixPanel } from "../components/ConfusionMatrixPanel";
+import { FeatureImportanceChart } from "../components/FeatureImportanceChart";
+import { ModelValidationChart } from "../components/ModelValidationChart";
 import { useBackend } from "../context/BackendContext";
 import { useLanguage } from "../context/LanguageContext";
 
-const PHISHING_TYPES = [
-  { name: "Malicious URLs / Phishing Websites", desc: "Fake or lookalike links that steal credentials." },
-  { name: "Email Phishing (incl. BEC)", desc: "Fraudulent emails impersonating people or companies." },
-  { name: "SMS Phishing (Smishing)", desc: "Fake KYC, payment, or delivery text messages." },
-  { name: "QR Code Phishing (Quishing)", desc: "Malicious links hidden inside QR codes." },
-  { name: "Domain Spoofing / DGA / DNS Anomalies", desc: "Algorithmically generated and lookalike domains." },
-  { name: "Scam Call Transcripts (Vishing)", desc: "OTP theft and impersonation calls (Hinglish + English)." },
-];
-
-const ML_TECHNIQUES = [
-  { label: "Models", value: "Logistic Regression, Random Forest, Histogram Gradient Boosting" },
-  { label: "Text vectorization", value: "TF-IDF (SMS, email, call transcripts)" },
-  { label: "Features", value: "26 lexical URL features (Model A), 48 deep webpage/network features (Model B)" },
-  { label: "Complementary layer", value: "Deterministic rules for emails, homograph/punycode domains, QR payloads" },
-  { label: "Validation", value: "Train/validation/test split, group-aware splitting where possible" },
-];
-
-const FEATURE_LABELS: Record<string, string> = {
-  NumDash: "Number of dashes",
-  NumNumericChars: "Numeric characters",
-  PathLevel: "Path depth",
-  NumDots: "Number of dots",
-  SubdomainLevel: "Subdomain depth",
-  PathLength: "Path length",
-  NumSensitiveWords: "Sensitive keywords",
-  QueryLength: "Query string length",
-  NumQueryComponents: "Query parameters",
-  NumUnderscore: "Number of underscores",
-  UrlLength: "Total URL length",
-  NumDashInHostname: "Dashes in hostname",
-  HostnameLength: "Hostname length",
-  PctExtHyperlinks: "External hyperlinks %",
-};
+type RetrainStatus =
+  | { type: "summary"; swapped: boolean; prev: number; next: number }
+  | { type: "error"; raw: string }
+  | { type: "key"; key: string };
 
 export function ModelHubPage() {
-  const { fetchModelsHub } = useBackend();
-  const { t } = useLanguage();
-  const [data, setData] = React.useState<{ metrics: Record<string, any> } | null>(null);
-  const [loading, setLoading] = React.useState(true);
+  const { fetchModelsHub, retrainModels, online, token } = useBackend();
+  const { t, formatNumber, translateVector, translateApiMessage } = useLanguage();
+  const [data, setData] = React.useState<{
+    bootstrapped: boolean;
+    metrics: Record<string, any>;
+    offline?: boolean;
+  } | null>(null);
+  const [fbVector, setFbVector] = React.useState<"url" | "smishing">("url");
+  const [fbInput, setFbInput] = React.useState("");
+  const [fbLabel, setFbLabel] = React.useState("1");
+  const [retrainStatus, setRetrainStatus] = React.useState<RetrainStatus | null>(null);
+  const [retrainBusy, setRetrainBusy] = React.useState(false);
 
   React.useEffect(() => {
-    setLoading(true);
-    fetchModelsHub()
-      .then((res) => setData(res))
-      .finally(() => setLoading(false));
+    fetchModelsHub().then(setData);
   }, [fetchModelsHub]);
 
   const m = data?.metrics || {};
   const ma = m.model_a || {};
   const mb = m.model_b || {};
   const sm = m.smishing || {};
+  const sc = m.scam_call || {};
   const dm = m.domain || {};
+  const em = m.email || {};
+  const qm = m.quishing || {};
+  const coverage: Array<{
+    vector: string;
+    real_data: string;
+    approach: string;
+    ml_trained: boolean;
+  }> = m.coverage_matrix || [];
 
-  const maF1 = Number(ma.test_f1 ?? 0.923);
-  const maAuc = Number(ma.test_roc_auc ?? 0.9719);
-  const mbF1 = Number(mb.test_f1 ?? 0.986);
-  const mbAuc = Number(mb.test_roc_auc ?? 0.9986);
-  const smRec = Number(sm.recall ?? 0.901);
-  const smMacro = Number(sm.macro_f1 ?? 0.9061);
-  const dmAcc = Number(dm.accuracy ?? 0.935);
+  const fmtScore = (val: unknown, digits = 4) =>
+    typeof val === "number" && Number.isFinite(val)
+      ? formatNumber(val, { minimumFractionDigits: digits, maximumFractionDigits: digits })
+      : "—";
 
-  const importances: Array<{ feature: string; importance: number }> = Array.isArray(ma.feature_importances)
-    ? [...ma.feature_importances].sort((a, b) => b.importance - a.importance).slice(0, 12)
-    : [];
-  const maxImp = importances.length ? Math.max(...importances.map((x) => x.importance), 0.001) : 0.1;
+  const fmtPct = (val: unknown, digits = 1) =>
+    typeof val === "number" && Number.isFinite(val)
+      ? formatNumber(val * 100, { minimumFractionDigits: digits, maximumFractionDigits: digits }) + "%"
+      : "—";
 
-  const cmObj = sm.confusion_matrix as { labels?: string[]; matrix?: number[][] } | undefined;
-  const cmLabels = cmObj?.labels || [];
-  const cmMatrix = cmObj?.matrix || [];
-  const cmMax = cmMatrix.length ? Math.max(...cmMatrix.flat(), 1) : 1;
+  const translateCandidate = (name?: string) => {
+    if (!name) return "—";
+    const k = `modelhub.candidates.${name}`;
+    const res = t(k);
+    return res !== k ? res : name;
+  };
 
-  const perClass = cmLabels.map((lbl, idx) => {
-    const rowSum = (cmMatrix[idx] || []).reduce((a, b) => a + b, 0) || 1;
-    const colSum = cmMatrix.reduce((a, r) => a + (r[idx] || 0), 0) || 1;
-    const tp = cmMatrix[idx]?.[idx] || 0;
-    return {
-      label: lbl,
-      precision: ((tp / colSum) * 100).toFixed(1),
-      recall: ((tp / rowSum) * 100).toFixed(1),
-    };
-  });
+  const handleRetrain = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fbInput.trim()) return;
+    setRetrainBusy(true);
+    setRetrainStatus(null);
+    try {
+      const res = (await retrainModels([
+        {
+          vector: fbVector,
+          input: fbInput.trim(),
+          label: fbVector === "url" ? Number(fbLabel) : fbLabel,
+        },
+      ])) as Record<string, any>;
+      const vecRes = res?.results?.[fbVector];
+      if (vecRes) {
+        setRetrainStatus({
+          type: "summary",
+          swapped: Boolean(vecRes.swapped),
+          prev: Number(vecRes.prev_val_f1 || 0),
+          next: Number(vecRes.new_val_f1 || 0),
+        });
+      } else if (res?.reason) {
+        setRetrainStatus({ type: "error", raw: String(res.reason) });
+      } else {
+        setRetrainStatus({ type: "key", key: "modelhub.retrainResultLabel" });
+      }
+    } catch (err) {
+      setRetrainStatus(
+        err instanceof Error && err.message
+          ? { type: "error", raw: err.message }
+          : { type: "key", key: "modelhub.retrainFailed" }
+      );
+    } finally {
+      setRetrainBusy(false);
+    }
+  };
+
+  const renderRetrainStatus = () => {
+    if (!retrainStatus) return null;
+    if (retrainStatus.type === "summary") {
+      return t("modelhub.retrainSummary", {
+        swapped: retrainStatus.swapped
+          ? t("modelhub.retrainLabels.phishing").replace(/[^(\s]+/, "").trim() || "1"
+          : "0",
+        prev: formatNumber(retrainStatus.prev, { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
+        next: formatNumber(retrainStatus.next, { minimumFractionDigits: 4, maximumFractionDigits: 4 }),
+      });
+    }
+    if (retrainStatus.type === "key") return t(retrainStatus.key);
+    return translateApiMessage(retrainStatus.raw);
+  };
 
   return (
     <section className="sol-sec">
-      <div className="sol-wrap" style={{ display: "flex", flexDirection: "column", gap: 28 }}>
-        <div>
-          <span className="sol-mono">{t("nav_model_hub")}</span>
-          <h1 className="sol-h2" style={{ marginTop: 4 }}>{t("nav_model_hub")}</h1>
+      <div className="sol-wrap" style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            flexWrap: "wrap",
+            gap: 12,
+          }}
+        >
+          <div>
+            <span className="sol-mono">{t("modelhub.eyebrow")}</span>
+            <h1 className="sol-h2" style={{ marginTop: 4 }}>
+              {t("modelhub.title")}
+            </h1>
+          </div>
+          <span className="sol-status-chip">
+            {data?.offline ? t("modelhub.viewingSnapshot") : t("modelhub.liveFromApi")}
+          </span>
         </div>
 
-        {/* Section A: Types of Phishing We Detect */}
-        <div>
-          <h2 className="sol-h3" style={{ marginBottom: 12 }}>Types of Phishing We Detect</h2>
-          <div className="sol-grid-3" style={{ gap: 12 }}>
-            {PHISHING_TYPES.map((item) => (
-              <div key={item.name} className="sol-surface" style={{ padding: "14px 16px" }}>
-                <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>{item.name}</div>
-                <div style={{ fontSize: 12.5, color: "var(--sol-soft)" }}>{item.desc}</div>
-              </div>
-            ))}
+        {/* Summary cards */}
+        <div className="sol-grid-4">
+          <div className="sol-surface">
+            <div className="sol-mono">{t("modelhub.cards.modelATitle")}</div>
+            <div style={{ fontSize: 26, fontWeight: 600, marginTop: 6 }}>
+              {fmtPct(ma.test_metrics?.f1)}
+            </div>
+            <div style={{ fontSize: 12, color: "var(--sol-muted)" }}>
+              {t("modelhub.cards.modelASub", {
+                winner: translateCandidate(ma.winner_name),
+                auc: fmtScore(ma.test_metrics?.roc_auc),
+              })}
+            </div>
+          </div>
+
+          <div className="sol-surface">
+            <div className="sol-mono">{t("modelhub.cards.modelBTitle")}</div>
+            <div style={{ fontSize: 26, fontWeight: 600, marginTop: 6 }}>
+              {fmtPct(mb.test_metrics?.f1)}
+            </div>
+            <div style={{ fontSize: 12, color: "var(--sol-muted)" }}>
+              {t("modelhub.cards.modelBSub", {
+                winner: translateCandidate(mb.winner_name),
+                auc: fmtScore(mb.test_metrics?.roc_auc),
+              })}
+            </div>
+          </div>
+
+          <div className="sol-surface">
+            <div className="sol-mono">{t("modelhub.cards.smishingTitle")}</div>
+            <div style={{ fontSize: 26, fontWeight: 600, marginTop: 6 }}>
+              {fmtPct(sm.test_metrics?.per_class?.smishing?.recall)}
+            </div>
+            <div style={{ fontSize: 12, color: "var(--sol-muted)" }}>
+              {t("modelhub.cards.smishingSub", {
+                f1: fmtScore(sm.test_metrics?.macro_f1),
+              })}
+            </div>
+          </div>
+
+          <div className="sol-surface">
+            <div className="sol-mono">{t("modelhub.cards.domainTitle")}</div>
+            <div style={{ fontSize: 26, fontWeight: 600, marginTop: 6 }}>
+              {fmtPct(dm.test_with_suffix?.accuracy)}
+            </div>
+            <div style={{ fontSize: 12, color: "var(--sol-muted)" }}>
+              {t("modelhub.cards.domainSub", {
+                fpr: fmtScore(dm.top20k_sanity_set?.false_positive_rate),
+              })}
+            </div>
           </div>
         </div>
 
-        {/* Section B: Machine Learning Techniques Used */}
+        {/* Model A & B candidate comparisons + Top-1m shift */}
+        <div className="sol-grid-2">
+          <div className="sol-surface">
+            <div className="sol-mono" style={{ marginBottom: 10 }}>
+              {t("modelhub.websiteModelsTitle")}
+            </div>
+            <div style={{ overflowX: "auto" }}>
+              <table className="sol-table">
+                <thead>
+                  <tr>
+                    <th>{t("modelhub.suiteCol")}</th>
+                    <th>{t("modelhub.candidateCol")}</th>
+                    <th>{t("modelhub.valF1Col")}</th>
+                    <th>{t("modelhub.valAucCol")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(ma.candidates || {}).map(([name, c]: [string, any]) => (
+                    <tr key={"a-" + name}>
+                      <td>{t("modelhub.suiteModelA")}</td>
+                      <td>{translateCandidate(name)}</td>
+                      <td>{fmtScore(c.val?.f1)}</td>
+                      <td>{fmtScore(c.val?.roc_auc)}</td>
+                    </tr>
+                  ))}
+                  {Object.entries(mb.candidates || {}).map(([name, c]: [string, any]) => (
+                    <tr key={"b-" + name}>
+                      <td>{t("modelhub.suiteModelB")}</td>
+                      <td>{translateCandidate(name)}</td>
+                      <td>{fmtScore(c.val?.f1)}</td>
+                      <td>{fmtScore(c.val?.roc_auc)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p style={{ fontSize: 12, color: "var(--sol-muted)", marginTop: 10, marginBottom: 0 }}>
+              {t("modelhub.browserExportNote", {
+                exportType: translateCandidate(ma.browser_export_type),
+                exportF1: fmtScore(ma.browser_export_test_metrics?.f1),
+                lrF1: fmtScore(ma.lr_test_metrics?.f1),
+                leakageNote: t("modelhub.leakageNoteDefault"),
+              })}
+            </p>
+          </div>
+
+          <div className="sol-surface">
+            <div className="sol-mono" style={{ marginBottom: 10 }}>
+              {t("modelhub.distShiftTitle")}
+            </div>
+            <ul
+              style={{
+                margin: 0,
+                paddingInlineStart: 18,
+                fontSize: 13,
+                color: "var(--sol-soft)",
+                display: "flex",
+                flexDirection: "column",
+                gap: 8,
+              }}
+            >
+              <li>
+                {t("modelhub.distShiftUrl", {
+                  rootFpr: fmtScore(
+                    ma.top1m_distribution_shift?.winner_raw_root_fpr ??
+                      ma.top1m_distribution_shift?.raw_model_a_root_fpr
+                  ),
+                  pathFpr: fmtScore(
+                    ma.top1m_distribution_shift?.winner_raw_path_fpr ??
+                      ma.top1m_distribution_shift?.raw_model_a_path_fpr
+                  ),
+                  guardedFpr: fmtScore(ma.top1m_distribution_shift?.allowlist_guarded_root_fpr),
+                })}
+              </li>
+              <li>
+                {t("modelhub.distShiftDomain", {
+                  flagged: formatNumber(Number(dm.top20k_sanity_set?.flagged_total || 0)),
+                  total: formatNumber(Number(dm.top20k_sanity_set?.total || 20000)),
+                  pct: formatNumber((dm.top20k_sanity_set?.false_positive_rate || 0) * 100, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  }),
+                })}
+              </li>
+              <li>
+                {t("modelhub.distShiftScam", {
+                  hingF1: fmtScore(sc.hinglish?.test_metrics?.f1),
+                  engF1: fmtScore(sc.english_conversations?.test_metrics?.f1),
+                  h2eF1: fmtScore(sc.cross_set_transfer?.train_hinglish_test_english?.f1),
+                  e2hF1: fmtScore(sc.cross_set_transfer?.train_english_test_hinglish?.f1),
+                })}
+              </li>
+              <li>
+                {t("modelhub.distShiftEmail", {
+                  rows: formatNumber(Number(em.rows || 200)),
+                  prec: fmtScore(em.rule_validation?.precision),
+                  rec: fmtScore(em.rule_validation?.recall),
+                  f1: fmtScore(em.rule_validation?.f1),
+                  caught: formatNumber(Number(em.bec_subset?.caught_by_rules || 2)),
+                  total: formatNumber(Number(em.bec_subset?.total || 2)),
+                })}
+              </li>
+              {qm.payload_model && (
+                <li>
+                  {t("modelhub.distShiftQuishing", {
+                    payloadF1: fmtScore(qm.payload_model.test_metrics?.f1),
+                    payloadAuc: fmtScore(qm.payload_model.test_metrics?.roc_auc),
+                    imgF1: fmtScore(qm.image_model?.test_metrics?.f1),
+                    imgAuc: fmtScore(qm.image_model?.test_metrics?.roc_auc),
+                    overlap: formatNumber(Number(qm.group_overlap_count || 0)),
+                  })}
+                </li>
+              )}
+            </ul>
+          </div>
+        </div>
+
+        {/* Top Feature Importance Chart */}
+        <FeatureImportanceChart
+          modelAFeatures={ma.top_features || {}}
+          modelBFeatures={mb.top_features || {}}
+        />
+
+        {/* Model Validation Graph (directly beneath existing charts) */}
+        <ModelValidationChart metrics={m} />
+
+        {/* Dropdown-Controlled Confusion Matrix Explorer */}
+        <ConfusionMatrixPanel metrics={m} />
+
+        {/* Honest Vector Coverage Matrix */}
         <div className="sol-surface">
-          <h2 className="sol-h3" style={{ marginBottom: 12 }}>Machine Learning Techniques Used</h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {ML_TECHNIQUES.map((tech) => (
-              <div key={tech.label} style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 13 }}>
-                <span className="sol-mono" style={{ minWidth: 160, color: "var(--sol-soft)" }}>{tech.label}:</span>
-                <span>{tech.value}</span>
-              </div>
-            ))}
+          <div className="sol-mono" style={{ marginBottom: 10 }}>
+            {t("modelhub.coverageTitle")}
+          </div>
+          <div style={{ overflowX: "auto" }}>
+            <table className="sol-table">
+              <thead>
+                <tr>
+                  <th>{t("modelhub.coverageHeaders.vector")}</th>
+                  <th>{t("modelhub.coverageHeaders.realData")}</th>
+                  <th>{t("modelhub.coverageHeaders.approach")}</th>
+                  <th>{t("modelhub.coverageHeaders.mlBacked")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {coverage.map((row) => {
+                  const realKey = `modelhub.coverageRows.${row.vector}.realData`;
+                  const appKey = `modelhub.coverageRows.${row.vector}.approach`;
+                  const realText = t(realKey);
+                  const appText = t(appKey);
+                  return (
+                    <tr key={row.vector}>
+                      <td>
+                        <strong>{translateVector(row.vector)}</strong>
+                      </td>
+                      <td>{realText !== realKey ? realText : row.real_data}</td>
+                      <td>{appText !== appKey ? appText : row.approach}</td>
+                      <td>
+                        <span
+                          className={`sol-verdict-pill ${
+                            row.ml_trained ? "sol-verdict-safe" : "sol-verdict-unknown"
+                          }`}
+                        >
+                          {row.ml_trained
+                            ? t("modelhub.coverageStatus.mlRules")
+                            : t("modelhub.coverageStatus.rulesTiny")}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
 
-        {/* Section C: Evaluation Metrics + Dynamic Charts */}
-        <div>
-          <h2 className="sol-h3" style={{ marginBottom: 12 }}>Evaluation Metrics</h2>
-          <div className="sol-grid-4" style={{ gap: 12 }}>
-            <div className="sol-surface">
-              <div className="sol-mono">URL Model A (26 features)</div>
-              <div style={{ fontSize: 24, fontWeight: 700, marginTop: 6 }}>{(maF1 * 100).toFixed(1)}%</div>
-              <div style={{ fontSize: 12, color: "var(--sol-soft)" }}>Test F1 · ROC-AUC {maAuc.toFixed(4)}</div>
-            </div>
-            <div className="sol-surface">
-              <div className="sol-mono">Deep Model B (48 features)</div>
-              <div style={{ fontSize: 24, fontWeight: 700, marginTop: 6 }}>{(mbF1 * 100).toFixed(1)}%</div>
-              <div style={{ fontSize: 12, color: "var(--sol-soft)" }}>Test F1 · ROC-AUC {mbAuc.toFixed(4)}</div>
-            </div>
-            <div className="sol-surface">
-              <div className="sol-mono">Smishing (SMS)</div>
-              <div style={{ fontSize: 24, fontWeight: 700, marginTop: 6 }}>{(smRec * 100).toFixed(1)}%</div>
-              <div style={{ fontSize: 12, color: "var(--sol-soft)" }}>Recall · Macro F1 {smMacro.toFixed(4)}</div>
-            </div>
-            <div className="sol-surface">
-              <div className="sol-mono">Domain / DNS</div>
-              <div style={{ fontSize: 24, fontWeight: 700, marginTop: 6 }}>{(dmAcc * 100).toFixed(1)}%</div>
-              <div style={{ fontSize: 12, color: "var(--sol-soft)" }}>Accuracy</div>
-            </div>
+        {/* Feedback Retrain */}
+        <div className="sol-surface">
+          <div className="sol-mono" style={{ marginBottom: 8 }}>
+            {t("modelhub.retrainTitle")}
           </div>
-          <p style={{ fontSize: 12, color: "var(--sol-soft)", marginTop: 10 }}>
-            <strong>F1</strong> (balance of precision and recall), <strong>ROC-AUC</strong> (how well phishing is separated from legitimate), <strong>Recall</strong> (share of real phishing caught), <strong>Accuracy</strong> (overall correct predictions).
+          <p style={{ fontSize: 12.5, color: "var(--sol-soft)", marginTop: 0 }}>
+            {t("modelhub.retrainDesc")}
           </p>
-
-          <div className="sol-grid-2" style={{ gap: 16, marginTop: 18 }}>
-            {/* Chart A: URL Model A Feature Importance */}
-            <div className="sol-surface">
-              <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 8 }}>
-                What the URL model looks at most: Top 12 features
-              </div>
-              {loading ? (
-                <div style={{ fontSize: 13, color: "var(--sol-soft)" }}>Loading metrics…</div>
-              ) : importances.length === 0 ? (
-                <div style={{ fontSize: 13, color: "var(--sol-soft)" }}>Metrics unavailable</div>
-              ) : (
-                <>
-                  <svg viewBox="0 0 420 300" width="100%" role="img" aria-label="URL Model A Top 12 Feature Importances">
-                    {importances.map((item, i) => {
-                      const y = 8 + i * 24;
-                      const w = Math.max(2, (item.importance / maxImp) * 200);
-                      const label = FEATURE_LABELS[item.feature] || item.feature;
-                      return (
-                        <g key={item.feature}>
-                          <text x="4" y={y + 13} fontSize="10.5" fill="currentColor" opacity="0.88">{label}</text>
-                          <rect x="155" y={y + 2} width="200" height="14" fill="currentColor" fillOpacity="0.08" rx="3" />
-                          <rect x="155" y={y + 2} width={w} height="14" fill="#3b82f6" rx="3">
-                            <title>{`${item.feature}: ${item.importance.toFixed(4)}`}</title>
-                          </rect>
-                          <text x={161 + w} y={y + 13} fontSize="10" fill="currentColor" opacity="0.85">
-                            {item.importance.toFixed(3)}
-                          </text>
-                        </g>
-                      );
-                    })}
-                  </svg>
-                  <p style={{ fontSize: 11.5, color: "var(--sol-soft)", margin: "6px 0 0" }}>
-                    Longer bars = features that hurt accuracy most when shuffled, i.e. the ones the model relies on most.
-                  </p>
-                </>
-              )}
+          <form onSubmit={handleRetrain} className="sol-grid-3" style={{ alignItems: "end" }}>
+            <div>
+              <label className="sol-mono" htmlFor="cp-retrain-vec">
+                {t("modelhub.retrainVectorLabel")}
+              </label>
+              <select
+                id="cp-retrain-vec"
+                className="sol-select"
+                style={{ marginTop: 5 }}
+                value={fbVector}
+                onChange={(e) => {
+                  const v = e.target.value as "url" | "smishing";
+                  setFbVector(v);
+                  setFbLabel(v === "url" ? "1" : "smishing");
+                }}
+              >
+                <option value="url">{translateVector("url")}</option>
+                <option value="smishing">{translateVector("smishing")}</option>
+              </select>
             </div>
 
-            {/* Chart B: Smishing 3x3 Confusion Matrix */}
-            <div className="sol-surface">
-              <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 8 }}>
-                Smishing (SMS) Test Confusion Matrix
-              </div>
-              {loading ? (
-                <div style={{ fontSize: 13, color: "var(--sol-soft)" }}>Loading metrics…</div>
-              ) : cmMatrix.length === 0 ? (
-                <div style={{ fontSize: 13, color: "var(--sol-soft)" }}>Metrics unavailable</div>
-              ) : (
-                <>
-                  <div style={{ overflowX: "auto" }}>
-                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, textAlign: "center" }}>
-                      <thead>
-                        <tr>
-                          <th style={{ padding: 6, textAlign: "left", color: "var(--sol-soft)" }}>Actual \ Pred</th>
-                          {cmLabels.map((c) => (
-                            <th key={c} style={{ padding: 6, textTransform: "capitalize" }}>{c}</th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {cmLabels.map((rowLbl, rIdx) => {
-                          const rowSum = (cmMatrix[rIdx] || []).reduce((a, b) => a + b, 0) || 1;
-                          return (
-                            <tr key={rowLbl}>
-                              <th style={{ padding: 6, textAlign: "left", textTransform: "capitalize" }}>{rowLbl}</th>
-                              {cmLabels.map((colLbl, cIdx) => {
-                                const val = cmMatrix[rIdx]?.[cIdx] ?? 0;
-                                const alpha = 0.08 + (val / cmMax) * 0.72;
-                                const pct = ((val / rowSum) * 100).toFixed(1);
-                                return (
-                                  <td
-                                    key={colLbl}
-                                    title={`Actual ${rowLbl}, Predicted ${colLbl}: ${val} (${pct}%)`}
-                                    style={{
-                                      padding: "10px 6px",
-                                      border: "1px solid var(--sol-line2)",
-                                      background: `rgba(59, 130, 246, ${alpha.toFixed(2)})`,
-                                      fontWeight: rIdx === cIdx ? 700 : 400,
-                                    }}
-                                  >
-                                    {val}
-                                  </td>
-                                );
-                              })}
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 10, fontSize: 11.5 }}>
-                    {perClass.map((pc) => (
-                      <span key={pc.label} className="sol-mono" style={{ textTransform: "capitalize" }}>
-                        {pc.label}: P {pc.precision}% · R {pc.recall}%
-                      </span>
-                    ))}
-                  </div>
-                  <p style={{ fontSize: 11.5, color: "var(--sol-soft)", margin: "6px 0 0" }}>
-                    Diagonal cells show correct predictions; hover any cell for row percentage.
-                  </p>
-                </>
-              )}
+            <div>
+              <label className="sol-mono" htmlFor="cp-retrain-input">
+                {t("modelhub.retrainInputLabel")}
+              </label>
+              <input
+                id="cp-retrain-input"
+                className="sol-input"
+                style={{ marginTop: 5 }}
+                value={fbInput}
+                onChange={(e) => setFbInput(e.target.value)}
+                placeholder={t("modelhub.retrainInputPlaceholder")}
+              />
             </div>
-          </div>
+
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <select
+                className="sol-select"
+                style={{ flex: "1 1 130px" }}
+                value={fbLabel}
+                onChange={(e) => setFbLabel(e.target.value)}
+              >
+                {fbVector === "url" ? (
+                  <>
+                    <option value="1">{t("modelhub.retrainLabels.phishing")}</option>
+                    <option value="0">{t("modelhub.retrainLabels.legitimate")}</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="smishing">{t("modelhub.retrainLabels.smishing")}</option>
+                    <option value="ham">{t("modelhub.retrainLabels.ham")}</option>
+                    <option value="spam">{t("modelhub.retrainLabels.spam")}</option>
+                  </>
+                )}
+              </select>
+              <button
+                type="submit"
+                className="sol-btn"
+                disabled={!online || !token || retrainBusy}
+              >
+                {retrainBusy ? t("modelhub.retrainBusy") : t("modelhub.retrainBtn")}
+              </button>
+            </div>
+          </form>
+
+          {(!online || !token) && (
+            <p style={{ fontSize: 12, color: "var(--sol-muted)", marginTop: 8, marginBottom: 0 }}>
+              {t("modelhub.retrainConnectHint")}
+            </p>
+          )}
+          {retrainStatus && (
+            <p style={{ marginTop: 10, fontSize: 12.5, color: "var(--sol-accent)", marginBottom: 0 }}>
+              {renderRetrainStatus()}
+            </p>
+          )}
         </div>
       </div>
     </section>

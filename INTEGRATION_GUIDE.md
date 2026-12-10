@@ -31,7 +31,7 @@ rule-based scorer (`backend/ml/scanner.py`), and the ML model is kept for an on-
 ## Step 1 — Backend (Terminal 1)
 
 ```bash
-cd catchphish-web3-final/backend
+cd catchphish-web3/backend
 python -m venv .venv
 # Windows:      .venv\Scripts\activate
 # macOS/Linux:  source .venv/bin/activate
@@ -51,7 +51,7 @@ Check: open <http://127.0.0.1:8000/api/health/> → `{"status":"ok",...}`.
 ## Step 2 — Load the extension (no terminal)
 
 1. Chrome → `chrome://extensions` → switch on **Developer mode**.
-2. **Load unpacked** → select the `catchphish-web3-final/extension` folder.
+2. **Load unpacked** → select the `catchphish-web3/extension` folder.
 3. Click the 🛡️ toolbar icon → **Test connection** → should say *Connected ✓*.
 4. (Optional) sign in there with the account from `createsuperuser` to enable "Report".
 
@@ -80,12 +80,12 @@ Those domains don't exist; clicking is blocked anyway. Open the email → within
 
 ```bash
 # Terminal 2 — keep open
-cd catchphish-web3-final/contracts
+cd catchphish-web3/contracts
 npm install
 npm run node
 
 # Terminal 3 — one-shot, then close
-cd catchphish-web3-final/contracts
+cd catchphish-web3/contracts
 npm test                 # 6 contract tests
 npm run deploy:local     # prints:  CONTRACT_ADDRESS=0x…
 ```
@@ -100,7 +100,7 @@ set `REPORT_CONFIRM_THRESHOLD=1` in `backend/.env`, or sign in as a superuser (t
 ## Step 6 (optional) — Web dashboard (Terminal 4, or 3 if no blockchain)
 
 ```bash
-cd catchphish-web3-final/frontend
+cd catchphish-web3/frontend
 npm install
 npm run dev            # http://localhost:5173  (proxies /api → :8000)
 ```
@@ -172,31 +172,3 @@ numpy/pandas/scikit-learn for the predictor tests).
   `/api/scan/`, run `DEBUG=False` with a real `DJANGO_SECRET_KEY`, never reuse Hardhat's public test key.
 * Right-click → "Open in new tab" can't be intercepted by an extension; left/middle/ctrl-click are.
 * Chrome/Chromium/Edge only (Manifest V3).
-
-## All-websites link guard (v1.1.0)
-
-On **every website** (not just Gmail) the extension now checks each top-level navigation and each download
-*before* the page loads. A suspicious / dangerous URL, or **any `.apk` link/download**, is redirected to the
-extension's own `warning.html`, which shows the **risk score (0-100)**, the reasons and the real destination.
-The user can **Go back**, **Report as phishing**, or **Open anyway** (asks for a second click).
-
-```
-link click / new tab / link opened from another app / short-link redirect / download
-   -> background.js + link_guard.js  (chrome.webNavigation + chrome.downloads)
-        allowlisted top-5k site  -> opens, nothing leaves the browser
-        otherwise                -> local ML model + backend /api/scan/ rules (URL only, 1.5 s timeout)
-        score >= 50 or APK       -> warning.html?...   (score, reasons, Go back / Open anyway)
-```
-
-* "Open anyway" is remembered in session storage: 30 min for that site, 5 min for that exact APK file.
-  Allowing a site never allows an APK from it.
-* Skipped: localhost / private IPs, your own backend, sub-frames, non-http(s).
-* Toggle in the popup: "Warn before opening suspicious / APK links (all sites)". Gmail scanning is unchanged.
-* Backend offline -> the local model alone decides (no delay, no crash).
-* Limits: a blocked page may flash for a moment (MV3 cannot pause a navigation); `Open anyway` for a
-  download re-downloads via `chrome.downloads.download` (cookie-/POST-protected files may not work);
-  sites in the top-5k allowlist are trusted; the check is URL-based, not page-content-based.
-* Tests: `node extension/tests/guard_harness_test.js` (start `tests/fake_backend.py` first) and
-  `python extension/tests/warning_page_test.py`.
-* After updating: `chrome://extensions` -> reload the extension. Chrome will ask to approve the new
-  permissions (webNavigation, downloads).

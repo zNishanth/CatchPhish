@@ -1,32 +1,45 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html>
 <head>
   <meta charset="utf-8" />
-  <title>CatchPhish</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
-  <main class="popup-wrap">
-    <header class="popup-header">
-      <strong>CatchPhish</strong>
-      <button id="optionsBtn" class="link-btn" type="button" data-i18n="btn_options">Options</button>
-    </header>
+  <h1>🛡️ catchPhish</h1>
 
-    <section class="lang-row">
-      <label for="langSelect" data-i18n="label_language">Language</label>
-      <select id="langSelect"></select>
-    </section>
+  <label class="row"><input type="checkbox" id="enabled" /> Scan emails in Gmail</label>
 
-    <section id="tabBox" class="tab-box">
-      <div class="score-line">
-        <span data-i18n="popup_tab_score">Current tab score:</span>
-        <strong id="tabScore">—</strong>
-      </div>
-      <div id="tabVerdict" class="verdict-pill"></div>
-      <ul id="tabFactors" class="factors-mini"></ul>
-    </section>
-  </main>
-  <script src="i18n.js"></script>
+  <label>Backend URL
+    <input id="backendUrl" type="url" placeholder="http://127.0.0.1:8000" />
+  </label>
+  <div class="row">
+    <button id="save">Save</button>
+    <button id="ping">Test connection</button>
+    <span id="pingStatus"></span>
+  </div>
+
+  <hr />
+  <label>Offline / Local Model A Check
+    <input id="quickUrl" type="url" placeholder="https://example.com" />
+  </label>
+  <div class="row">
+    <button id="quickCheck">Score URL</button>
+    <span id="quickResult" class="hint"></span>
+  </div>
+
+  <hr />
+  <div id="loggedOut">
+    <p class="hint">Sign in to report phishing (scanning works without an account).</p>
+    <input id="email" type="email" placeholder="email" autocomplete="username" />
+    <input id="password" type="password" placeholder="password" autocomplete="current-password" />
+    <button id="login">Sign in</button>
+  </div>
+  <div id="loggedIn" hidden>
+    <p>✅ Signed in</p>
+    <button id="logout">Sign out</button>
+  </div>
+  <p id="msg" class="hint"></p>
+
   <script src="popup.js"></script>
 </body>
 </html>

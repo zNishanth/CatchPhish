@@ -64,11 +64,11 @@ export function BackendProvider({ children }: { children: React.ReactNode }) {
       const r = await fetch(`${backendUrl}/api/health/`, { signal: ctrl.signal });
       const ok = r.ok;
       setOnline(ok);
-      setLastCheckedAt(new Date().toLocaleTimeString());
+      setLastCheckedAt(new Date().toISOString());
       return ok;
     } catch {
       setOnline(false);
-      setLastCheckedAt(new Date().toLocaleTimeString());
+      setLastCheckedAt(new Date().toISOString());
       return false;
     } finally {
       clearTimeout(timer);

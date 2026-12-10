@@ -1,8 +1,19 @@
 import * as React from "react";
 import { FeedEvent, useBackend } from "../context/BackendContext";
+import { useLanguage } from "../context/LanguageContext";
+
+const FEED_FILTERS = ["all", "dangerous", "suspicious", "low", "safe"] as const;
 
 export function LiveFeedPage() {
   const { online, backendUrl, localFeed } = useBackend();
+  const {
+    t,
+    formatTime,
+    formatNumber,
+    translateVector,
+    translateVerdict,
+    translateReason,
+  } = useLanguage();
   const [events, setEvents] = React.useState<FeedEvent[]>([]);
   const [filter, setFilter] = React.useState<string>("all");
   const [sseConnected, setSseConnected] = React.useState(false);
@@ -51,22 +62,39 @@ export function LiveFeedPage() {
   return (
     <section className="sol-sec">
       <div className="sol-wrap">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12, marginBottom: 18 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-end",
+            flexWrap: "wrap",
+            gap: 12,
+            marginBottom: 18,
+          }}
+        >
           <div>
-            <span className="sol-mono">Telemetry</span>
-            <h1 className="sol-h2" style={{ marginTop: 4 }}>Live Scan Feed</h1>
+            <span className="sol-mono">{t("feed.eyebrow")}</span>
+            <h1 className="sol-h2" style={{ marginTop: 4 }}>
+              {t("feed.title")}
+            </h1>
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <span className="sol-status-chip">
               <span className={`sol-status-dot ${sseConnected ? "online" : "offline"}`} />
-              {sseConnected ? "SSE Connected" : online ? "Backend Polling" : "Local Session Feed"}
+              <span>
+                {sseConnected
+                  ? t("feed.sseConnected")
+                  : online
+                  ? t("feed.backendPolling")
+                  : t("feed.localFeed")}
+              </span>
             </span>
           </div>
         </div>
 
         <div className="sol-surface">
           <div className="sol-seg-wrap" style={{ marginBottom: 16 }}>
-            {["all", "dangerous", "suspicious", "low", "safe"].map((f) => (
+            {FEED_FILTERS.map((f) => (
               <button
                 key={f}
                 type="button"
@@ -74,43 +102,60 @@ export function LiveFeedPage() {
                 aria-pressed={filter === f}
                 onClick={() => setFilter(f)}
               >
-                {f.toUpperCase()}
+                {t(`feed.filters.${f}`)}
               </button>
             ))}
           </div>
 
           {rows.length === 0 ? (
-            <p style={{ color: "var(--sol-muted)", fontSize: 13.5 }}>
-              No scan events yet. Run a scan in the Workbench or open an email with the Gmail extension.
-            </p>
+            <p style={{ color: "var(--sol-muted)", fontSize: 13.5 }}>{t("feed.emptyState")}</p>
           ) : (
             <div style={{ overflowX: "auto" }}>
               <table className="sol-table">
                 <thead>
                   <tr>
-                    <th>Time</th>
-                    <th>Vector</th>
-                    <th>Target</th>
-                    <th>Verdict</th>
-                    <th>Score</th>
-                    <th>Top Reason</th>
+                    <th>{t("feed.headers.time")}</th>
+                    <th>{t("feed.headers.vector")}</th>
+                    <th>{t("feed.headers.target")}</th>
+                    <th>{t("feed.headers.verdict")}</th>
+                    <th>{t("feed.headers.score")}</th>
+                    <th>{t("feed.headers.topReason")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((ev) => (
                     <tr key={String(ev.id)}>
                       <td style={{ whiteSpace: "nowrap", fontSize: 12, color: "var(--sol-muted)" }}>
-                        {new Date(ev.timestamp).toLocaleTimeString()}
+                        {formatTime(ev.timestamp)}
                       </td>
-                      <td><span className="sol-mono">{ev.vector}</span></td>
-                      <td style={{ maxWidth: 280, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontFamily: "var(--sol-mono)", fontSize: 11.5 }}>
+                      <td>
+                        <span className="sol-mono">{translateVector(ev.vector)}</span>
+                      </td>
+                      <td
+                        style={{
+                          maxWidth: 280,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          fontFamily: "var(--sol-mono)",
+                          fontSize: 11.5,
+                        }}
+                      >
                         {ev.target}
                       </td>
                       <td>
-                        <span className={`sol-verdict-pill sol-verdict-${ev.verdict}`}>{ev.verdict}</span>
+                        <span className={`sol-verdict-pill sol-verdict-${ev.verdict}`}>
+                          {translateVerdict(ev.verdict)}
+                        </span>
                       </td>
-                      <td><strong>{ev.score}</strong></td>
-                      <td style={{ fontSize: 12.5, color: "var(--sol-soft)" }}>{(ev.reasons || [])[0] || "—"}</td>
+                      <td>
+                        <strong>{formatNumber(ev.score)}</strong>
+                      </td>
+                      <td style={{ fontSize: 12.5, color: "var(--sol-soft)" }}>
+                        {ev.reasons && ev.reasons[0]
+                          ? translateReason(ev.reasons[0])
+                          : t("feed.noReason")}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

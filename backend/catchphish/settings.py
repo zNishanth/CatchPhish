@@ -129,7 +129,7 @@ OWNER_PRIVATE_KEY = os.getenv("OWNER_PRIVATE_KEY", "")
 # A URL may only be written on-chain / marked "confirmed" (-> flagged dangerous for EVERYONE's inbox)
 # once this many DIFFERENT users reported it (superusers bypass). Stops one account from poisoning
 # the verdicts. Set to 1 for a single-user local demo.
-REPORT_CONFIRM_THRESHOLD = int(os.getenv("REPORT_CONFIRM_THRESHOLD", "3"))
+REPORT_CONFIRM_THRESHOLD = int(os.getenv("REPORT_CONFIRM_THRESHOLD", "2"))
 
 # ─── ML model config ──────────────────────────────────────────────────────────
 PHISH_MODEL_PATH = os.getenv("PHISH_MODEL_PATH", str(BASE_DIR / "ml" / "models" / "phishing_rf_model.pkl"))

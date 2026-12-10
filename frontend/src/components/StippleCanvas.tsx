@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useLanguage } from "../context/LanguageContext";
 
 type Rgb = [number, number, number];
 
@@ -129,13 +130,14 @@ export function Mark({ size = 20 }: { size?: number }) {
 
 export function Arrow({ size = 13 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 14 14" fill="none" aria-hidden="true">
+    <svg className="sol-arrow" width={size} height={size} viewBox="0 0 14 14" fill="none" aria-hidden="true">
       <path d="M2.5 7h9M8 3.5 11.5 7 8 10.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 export function Orb({ accent = "#f0883e", dark = false }: { accent?: string; dark?: boolean }) {
+  const { t } = useLanguage();
   const wrapRef = React.useRef<HTMLDivElement | null>(null);
   const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
 
@@ -302,7 +304,7 @@ export function Orb({ accent = "#f0883e", dark = false }: { accent?: string; dar
   }, [accent, dark]);
 
   return (
-    <div ref={wrapRef} className="sol-orb" role="img" aria-label="Interactive stippled threat telemetry orb">
+    <div ref={wrapRef} className="sol-orb" role="img" aria-label={t("hero.orbAria")}>
       <canvas ref={canvasRef} />
     </div>
   );
